@@ -1,0 +1,45 @@
+<section class="ace-panel">
+  {{#if gm}}
+    <div class="ace-toolbar">
+      {{#if players.length}}
+        <label>{{localize "FUACE.Player"}} <select name="player">{{#each players}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+        <button type="button" data-action="command" data-command="start">{{localize "FUACE.StartConflict"}}</button>
+        <button type="button" data-action="command" data-command="reset">{{localize "FUACE.RecallDeck"}}</button>
+      {{/if}}
+      <button type="button" data-action="setup">{{localize "FUACE.Setup"}}</button>
+    </div>
+  {{/if}}
+  {{#unless activeGM}}<p>{{localize "FUACE.NoGM"}}</p>{{/unless}}
+  <h3>{{localize "FUACE.Table"}}</h3>
+  <div class="ace-card-row">
+    {{#each table}}{{> "fuAceCard" }}{{else}}<p>{{localize "FUACE.EmptyTable"}}</p>{{/each}}
+  </div>
+  {{#if configured}}
+    <h3>{{localize "FUACE.Hand"}} <span>{{hand.length}} / 5 · {{mp}} MP</span></h3>
+    <div class="ace-card-row">
+      {{#each hand}}{{> "fuAceCard" }}{{else}}<p>{{localize "FUACE.EmptyHand"}}</p>{{/each}}
+    </div>
+    <div class="ace-toolbar">
+      {{#if gm}}<button type="button" data-action="command" data-command="draw">{{localize "FUACE.Draw"}}</button>{{/if}}
+      {{#if canMove}}
+        {{#if onTable}}
+          <button type="button" data-action="command" data-command="return">{{localize "FUACE.Return"}}</button>
+        {{else}}
+          <button type="button" data-action="command" data-command="play">{{localize "FUACE.Play"}}</button>
+        {{/if}}
+      {{/if}}
+      {{#if canMulligan}}<button type="button" data-action="command" data-command="mulligan">{{localize "FUACE.Mulligan"}}</button>{{/if}}
+      {{#each choices}}<button type="button" data-action="resolve" data-type="{{type}}">{{localize "FUACE.Resolve"}} {{label}}</button>{{/each}}
+    </div>
+    {{#if suggestions.length}}
+      <details>
+        <summary>{{localize "FUACE.Suggestions"}} ({{suggestions.length}})</summary>
+        <ul class="ace-suggestions">
+          {{#each suggestions}}<li><button type="button" data-action="suggest" data-ids="{{ids}}">{{label}}</button></li>{{/each}}
+        </ul>
+      </details>
+    {{/if}}
+  {{else}}
+    <p>{{localize "FUACE.Unassigned"}}</p>
+  {{/if}}
+</section>

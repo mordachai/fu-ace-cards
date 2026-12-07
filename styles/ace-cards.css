@@ -1,0 +1,17 @@
+.fu-ace .window-content { padding: 1rem; }
+.fu-ace .ace-panel, .fu-ace .ace-setup { display: grid; gap: .75rem; }
+.fu-ace .ace-panel h3 { margin: 0; display: flex; justify-content: space-between; }
+.fu-ace .ace-panel h3 span { font-size: .85em; font-weight: normal; }
+.fu-ace .ace-toolbar, .fu-ace .ace-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.fu-ace .ace-card-row { align-items: flex-start; }
+.fu-ace .ace-card { position: relative; width: 6rem; text-align: center; font-size: .8rem; }
+.fu-ace .ace-card > button:first-child { width: 100%; padding: .2rem; }
+.fu-ace .ace-card img { width: 100%; height: 7.5rem; object-fit: contain; border: 0; }
+.fu-ace .ace-card span { display: block; overflow-wrap: anywhere; }
+.fu-ace .ace-card [aria-pressed="true"] { outline: 2px solid var(--color-warm-2, #d98b42); }
+.fu-ace .ace-joker { position: absolute; top: .25rem; right: .25rem; padding: 0 .35rem; min-width: 1.65rem; }
+.fu-ace .ace-assignments { max-height: 55vh; overflow: auto; }
+.fu-ace .ace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin-block: .5rem; }
+.fu-ace .ace-grid label:has(select), .fu-ace .ace-grid label:has(input[type="number"]) { display: grid; gap: .2rem; }
+.fu-ace .ace-suggestions { max-height: 13rem; overflow: auto; padding-left: 1.2rem; }
+.fu-ace-chat .ace-chat-buttons { display: flex; flex-wrap: wrap; gap: .25rem; }

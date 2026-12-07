@@ -1,0 +1,13 @@
+{
+  "name": "fu-ace-cards",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-isolation=none",
+    "check": "for file in scripts/*.js; do node --check \"$file\" || exit 1; done",
+    "lint": "eslint scripts test"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0"
+  }
+}

@@ -1,0 +1,10 @@
+<div class="ace-card">
+  {{#if own}}
+    <button type="button" title="{{display}}" data-action="select" data-zone="{{zone}}" data-id="{{id}}" aria-pressed="{{selected}}">
+      <img src="{{img}}" alt=""><span>{{display}}</span>
+    </button>
+    {{#if joker}}<button type="button" class="ace-joker" title="{{localize "FUACE.AssignJoker"}}" aria-label="{{localize "FUACE.AssignJoker"}}" data-action="joker" data-zone="{{zone}}" data-id="{{id}}"><i class="fa-solid fa-pen"></i></button>{{/if}}
+  {{else}}
+    <img src="{{img}}" alt="{{display}}"><span>{{display}}</span>
+  {{/if}}
+</div>

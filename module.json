@@ -1,13 +1,13 @@
 {
   "id": "fu-ace-cards",
   "title": "Fabula Ultima: Ace of Cards",
-  "description": "Draw, hand, table areas for Fabula Ultima Ace of Cards class with visual enhancements for set detection.",
-  "version": "0.8.0",
+  "description": "Native card stacks, set resolution, and ProjectFU effects for the Fabula Ultima Ace of Cards class.",
+  "version": "1.0.0",
   "license": "MIT",
   "compatibility": {
-    "minimum": "13",
-    "verified": "13",
-    "maximum": "13"
+    "minimum": "14",
+    "verified": "14.367",
+    "maximum": "14"
   },
   "authors": [
     {
@@ -16,23 +16,10 @@
     }
   ],
   "esmodules": [
-    "scripts/main.js",
-    "scripts/settings.js",
-    "scripts/hooks-manager.js",
-    "scripts/pile-manager.js",
-    "scripts/deck-manager.js",
-    "scripts/dialog-manager.js",
-    "scripts/ui-manager.js",
-    "scripts/card-controller.js",
-    "scripts/socket-manager.js",
-    "scripts/event-handlers.js",
-    "scripts/set-detector.js",
-    "scripts/ui-enhancements.js",
-    "scripts/damage-integration.js"
+    "scripts/main.js"
   ],
   "styles": [
-    "styles/fu-style.css",
-    "styles/dialog-styles.css"
+    "styles/ace-cards.css"
   ],
   "packs": [
     {
@@ -47,17 +34,25 @@
       "system": "projectfu"
     }
   ],
-  "socket": true,
   "url": "https://github.com/mordachai/fu-ace-cards/tree/main",
-  "manifest": "https://raw.githubusercontent.com/mordachai/fu-ace-cards/refs/heads/main/module.json",
-  "download": "https://github.com/mordachai/fu-ace-cards/releases/latest/download/fu-ace-cards.zip",
+  "manifest": "https://github.com/mordachai/fu-ace-cards/releases/latest/download/module.json",
+  "download": "https://github.com/mordachai/fu-ace-cards/releases/latest/download/module.zip",
   "relationships": {
     "systems": [
       {
         "id": "projectfu",
         "type": "system",
-        "compatibility": {}
+        "compatibility": {
+          "minimum": "5.0.1"
+        }
       }
     ]
-  }
+  },
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ]
 }

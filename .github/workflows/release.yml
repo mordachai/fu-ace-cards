@@ -1,0 +1,82 @@
+name: Release Module
+
+on:
+  push:
+    branches: [main]
+    paths: [module.json]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version=$(jq -er '.version | strings | select(length > 0)' module.json)
+          git check-ref-format "refs/tags/v${version}"
+          previous=""
+          if [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            previous=$(git show "${BEFORE}:module.json" | jq -er '.version')
+          fi
+
+          if [[ "$version" == "$previous" ]] || git show-ref --verify --quiet "refs/tags/v${version}"; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        if: steps.version.outputs.release == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check module
+        if: steps.version.outputs.release == 'true'
+        run: |
+          npm ci
+          npm run lint
+          npm run check
+          npm test
+
+      - name: Create module package
+        if: steps.version.outputs.release == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          base="https://github.com/${GITHUB_REPOSITORY}/releases"
+          jq --arg manifest "$base/latest/download/module.json" \
+             --arg download "$base/download/$RELEASE_TAG/module.zip" \
+             '.manifest = $manifest | .download = $download' module.json > release-module.json
+          mv release-module.json module.json
+          zip -q -r module.zip module.json LICENSE README.md scripts styles templates lang assets packs \
+            -x '*/LOCK' '*/LOG' '*/LOG.old' '*/lost/*'
+          unzip -tq module.zip
+
+      - name: Create GitHub release
+        if: steps.version.outputs.release == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            module.json
+            module.zip

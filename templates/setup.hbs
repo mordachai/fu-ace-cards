@@ -1,0 +1,27 @@
+<div class="ace-setup">
+  <label>{{localize "FUACE.SharedTable"}}
+    <select name="table" required><option value="">{{localize "FUACE.SelectPile"}}</option>{{#each tables}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+  </label>
+  <div class="ace-assignments">
+    {{#each players}}
+      <fieldset>
+        <legend>{{name}}{{#if character}} · {{character}}{{/if}}</legend>
+        <div class="ace-grid">
+          <label>{{localize "FUACE.Deck"}} <select name="{{id}}-deck"><option value="">{{localize "FUACE.None"}}</option>{{#each decks}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+          <label>{{localize "FUACE.Hand"}} <select name="{{id}}-hand"><option value="">{{localize "FUACE.None"}}</option>{{#each hands}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+          <label>{{localize "FUACE.Discard"}} <select name="{{id}}-discard"><option value="">{{localize "FUACE.None"}}</option>{{#each discards}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+          <label>{{localize "FUACE.MagicSkill"}} <input name="{{id}}-magic" type="number" min="0" max="3" value="{{magic}}"></label>
+          <label>{{localize "FUACE.MulliganSkill"}} <input name="{{id}}-mulligan" type="number" min="0" max="2" value="{{mulligan}}"></label>
+          <label><input name="{{id}}-forbiddenRite" type="checkbox" {{#if forbiddenRite}}checked{{/if}}> {{localize "FUACE.ForbiddenRite"}}</label>
+        </div>
+        <div class="ace-grid">
+          {{#each suits}}
+            <label>{{suit}} <select name="{{../id}}-{{suit}}">{{#each elements}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+          {{/each}}
+        </div>
+      </fieldset>
+    {{/each}}
+  </div>
+  <label><input type="checkbox" name="permissions"> {{localize "FUACE.Permissions"}}</label>
+  <button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{localize "FUACE.Save"}}</button>
+</div>

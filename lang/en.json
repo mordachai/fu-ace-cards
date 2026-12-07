@@ -1,0 +1,33 @@
+{
+  "FUACE": {
+    "Title": "Ace of Cards",
+    "SetupTitle": "Ace of Cards setup",
+    "Setup": "Setup",
+    "Player": "Player",
+    "StartConflict": "Start conflict",
+    "RecallDeck": "Recall deck",
+    "NoGM": "An active GM is needed to move or resolve cards.",
+    "Table": "Table",
+    "EmptyTable": "No cards played.",
+    "Hand": "Hand",
+    "EmptyHand": "No cards in hand.",
+    "Draw": "Draw card",
+    "Return": "Return to hand",
+    "Play": "Play to table",
+    "Mulligan": "Mulligan",
+    "Resolve": "Resolve",
+    "Suggestions": "Available sets",
+    "Unassigned": "Ask the GM to assign your card stacks.",
+    "AssignJoker": "Assign Joker",
+    "SharedTable": "Shared table",
+    "SelectPile": "Select a pile",
+    "Deck": "Deck",
+    "None": "None",
+    "Discard": "Discard",
+    "MagicSkill": "Magic Cards SL",
+    "MulliganSkill": "Mulligan SL",
+    "ForbiddenRite": "Forbidden Rite",
+    "Permissions": "Set table visibility and private hand, deck, and discard permissions",
+    "Save": "Save"
+  }
+}

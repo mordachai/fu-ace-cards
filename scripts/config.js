@@ -1,0 +1,47 @@
+import { DEFAULT_SUITS } from './rules.js';
+
+export const MODULE_ID = 'fu-ace-cards';
+export const OPTIONS = { chatNotification: false };
+export const settings = () => game.settings.get(MODULE_ID, 'configuration');
+
+export function getAssignment(userId, config = settings()) {
+  const assignment = config.players[userId];
+  if (!assignment) return null;
+  const { deckId, handId, discardId } = assignment;
+  const deck = game.cards.get(deckId);
+  const hand = game.cards.get(handId);
+  const discard = game.cards.get(discardId);
+  const table = game.cards.get(config.tableId);
+  return { ...assignment, deck, hand, discard, table };
+}
+
+export function registerSettings(SettingsApp) {
+  game.settings.register(MODULE_ID, 'deckMappings', { scope: 'world', config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, 'configuration', {
+    scope: 'world', config: false, type: Object, default: { version: 1, tableId: '', players: {} },
+    onChange: () => Hooks.callAll(`${MODULE_ID}.configurationChanged`)
+  });
+  game.settings.registerMenu(MODULE_ID, 'deckAssignmentMenu', {
+    name: 'Ace of Cards setup', label: 'Assign card stacks', hint: 'Configure the shared table and each player’s cards.',
+    icon: 'fa-solid fa-cards', type: SettingsApp, restricted: true
+  });
+}
+
+export function cardData(card) {
+  const flags = card.flags[MODULE_ID] ?? {};
+  const name = card.toObject().name;
+  const joker = flags.isJoker === true || /joker/i.test(name);
+  const suit = joker ? flags.phantomSuit : card.suit || flags.suit || name.match(/clubs|diamonds|hearts|spades/i)?.[0];
+  const rank = joker ? flags.phantomValue : card.value || flags.value || (/\bace\b/i.test(name) ? 1 : name.match(/\d+/)?.[0]);
+  return { id: card.id, img: card.faces[0]?.img || card.img, name, joker, suit: suit?.toLowerCase(), rank: Number(rank) };
+}
+
+export function characterOptions(actor, assignment) {
+  return {
+    level: Number(actor?.system.level?.value ?? actor?.system.level ?? 0),
+    suits: assignment.suits ?? DEFAULT_SUITS,
+    magic: assignment.magic,
+    mulligan: assignment.mulligan,
+    forbiddenRite: assignment.forbiddenRite
+  };
+}
