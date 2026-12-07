@@ -1,0 +1,38 @@
+<div class="ace-selection" aria-label="{{localize 'FUACE.Selection'}}">
+  <div class="ace-selection-summary" aria-live="polite">
+    <strong>{{#if tableSelectionOwner}}
+      {{localize "FUACE.SelectedForPlayer" count=count player=tableSelectionOwner}}
+    {{else}}{{localize "FUACE.SelectedCount" count=count}}{{/if}}</strong>
+    {{#if choices.length}}
+      <span>{{#if character}}{{localize "FUACE.CharacterCost" cost=cost character=character}}{{else}}{{localize "FUACE.MPCost" cost=cost}}{{/if}}</span>
+    {{/if}}
+    {{#if selectionHint}}<span>{{selectionHint}}</span>{{/if}}
+  </div>
+  <div class="ace-selection-actions">
+    {{#if onTable}}
+      <button type="button" data-action="command" data-command="return" {{#unless canAct}}disabled{{/unless}}>
+        <i class="fa-solid fa-reply" aria-hidden="true"></i> {{localize "FUACE.Return"}}</button>
+    {{else}}
+      <button type="button" data-action="command" data-command="play" {{#unless canAct}}disabled{{/unless}}>
+        <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i> {{localize "FUACE.Play"}}</button>
+    {{/if}}
+    {{#if canMulligan}}<button type="button" data-action="command" data-command="mulligan" {{#unless canAct}}disabled{{/unless}}>{{localize "FUACE.Mulligan"}}</button>{{/if}}
+    {{#each choices}}
+      <button type="button" {{#if primary}}class="ace-primary"{{/if}} data-action="resolve" data-type="{{type}}" title="{{detail}}" {{#if ../blockers.length}}aria-describedby="ace-resolution-problem"{{else}}{{#if ../pendingHint}}aria-describedby="ace-pending-selection"{{/if}}{{/if}} {{#unless ../canResolve}}disabled{{/unless}}>
+        <i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{localize "FUACE.ResolveSet" set=label}}</button>
+    {{/each}}
+  </div>
+  {{#if blockers.length}}
+    <div id="ace-resolution-problem" class="ace-resolution-blockers" role="status">
+      <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{localize "FUACE.BlockedResolution"}}</strong>
+      <ul>{{#each blockers}}<li>{{this}}</li>{{/each}}</ul>
+      {{#if showLinkSetup}}<button type="button" data-action="setup">{{localize "FUACE.LinkDeck"}}</button>{{/if}}
+    </div>
+  {{/if}}
+  {{#if pendingHint}}
+    <div id="ace-pending-selection" class="ace-resolution-pending" role="status">
+      <span>{{pendingHint}}</span>
+      <button type="button" data-action="chat" data-message-id="{{pendingMessageId}}">{{localize "FUACE.OpenChat"}}</button>
+    </div>
+  {{/if}}
+</div>

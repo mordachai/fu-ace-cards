@@ -1,0 +1,42 @@
+<div class="fu-ace-set-chat">
+  <details class="chat-desc" open>
+    <summary class="collapsible-description align-center">{{localize "FUACE.ChatCards"}}</summary>
+    <ul class="fu-ace-chat-cards">
+      {{#each cards}}
+        <li title="{{name}}{{#if assignment}} · {{assignment}}{{/if}}">
+          {{#if img}}<img src="{{img}}" alt="{{name}}">{{else}}<span>{{name}}</span>{{/if}}
+          {{#if assignment}}<small>{{assignment}}</small>{{/if}}
+        </li>
+      {{/each}}
+    </ul>
+    {{#if requirement}}<p class="fu-ace-chat-requirement">{{requirement}}</p>{{/if}}
+  </details>
+
+  {{#if damage}}
+    <header class="chat-header fu-ace-chat-damage-heading"><h3>{{localize "FU.Damage"}}</h3></header>
+    <div class="detail-desc flexrow flex-group-center desc">
+      <label class="total damageType {{element}} fu-ace-chat-damage" {{#if elementDisplay}}data-tooltip="{{elementDisplay.name}}"{{/if}}>
+        <span>{{amount}}</span>
+        {{#if elementDisplay.icon}}<i class="fu-icon--s fu-icon--bg {{elementDisplay.icon}}" aria-hidden="true"></i>{{/if}}
+      </label>
+    </div>
+    {{#if breakdown}}
+      <dl class="chat-desc fu-ace-chat-breakdown">
+        <div><dt>{{localize rankLabel}}</dt><dd>{{breakdown.rank}}</dd></div>
+        <div><dt>{{localize "FU.BaseDamage"}}</dt><dd>{{breakdown.base}}</dd></div>
+        {{#if breakdown.bonus}}
+          <div><dt>{{localize "FUACE.ChatLevelBonus"}}</dt><dd>{{breakdown.bonus}}</dd></div>
+        {{/if}}
+      </dl>
+    {{/if}}
+  {{/if}}
+
+  <details class="chat-desc fu-ace-chat-effect" open>
+    <summary class="collapsible-description align-center">{{localize "FUACE.ChatEffect"}}</summary>
+    {{#if recovery}}<p class="fu-ace-chat-recovery"><strong>{{amount}} {{recovery}}</strong></p>{{/if}}
+    <p>{{description}}</p>
+    {{#if ignoresAffinity}}<p>{{localize "FUACE.ChatIgnoresAffinity"}}</p>{{/if}}
+    {{#if manual}}<p>{{manual}}</p>{{/if}}
+    {{#if targets}}<p class="fu-ace-chat-target-count">{{targets}}</p>{{/if}}
+  </details>
+</div>

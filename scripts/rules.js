@@ -63,14 +63,18 @@ export function getEffect(type, cards, { level = 0, suits = DEFAULT_SUITS } = {}
   const bonus = level >= 40 ? 20 : level >= 20 ? 10 : 0;
   const elements = [...new Set(cards.map(card => suits[card.suit]).filter(Boolean))];
   const polarity = rank => rank % 2 ? 'dark' : 'light';
+  const damage = (base, rank, elements) => ({
+    kind: 'damage', amount: base + rank + bonus, elements, targets: 'enemies',
+    breakdown: { base, rank, bonus }
+  });
   switch (type) {
     case 'no-effect': return { kind: 'none' };
     case 'jackpot': return { kind: 'recover', amount: 777, resources: ['hp', 'mp'], targets: 'allies', manual: 'Restore consciousness to surrendered PCs still in the scene.' };
-    case 'magic-flush': return { kind: 'damage', amount: 25 + total + bonus, elements, targets: 'enemies' };
-    case 'blinding-flush': return { kind: 'damage', amount: 15 + total + bonus, elements: [polarity(highest)], targets: 'enemies' };
+    case 'magic-flush': return damage(25, total, elements);
+    case 'blinding-flush': return damage(15, total, [polarity(highest)]);
     case 'full-status': return { kind: 'status', remove: highest % 2 === 0, targets: highest % 2 === 0 ? 'allies' : 'enemies' };
     case 'triple-support': return { kind: 'recover', amount: total * 3, resources: ['hp'], targets: 'allies' };
-    case 'double-trouble': return { kind: 'damage', amount: 10 + highest + bonus, elements, targets: 'enemies', limit: 2 };
+    case 'double-trouble': return { ...damage(10, highest, elements), limit: 2 };
     case 'magic-pair': return { kind: 'attack', elements, manual: 'Make a free attack with an equipped weapon. If it deals damage, use the chosen element.' };
     case 'forbidden-monarch': return { kind: 'damage', amount: 777, elements: [polarity(cards.find(card => !card.joker).rank)], targets: 'enemies' };
     default: throw new Error('Unknown card set.');

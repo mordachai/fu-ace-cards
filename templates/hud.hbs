@@ -1,0 +1,177 @@
+<div class="ace-hud">
+  {{#if visibleTable}}
+    <section class="ace-table-dock" aria-label="{{localize 'FUACE.SharedTable'}}">
+      <button type="button" class="ace-dock-trigger ace-table-trigger" data-action="table" aria-expanded="{{tableOpen}}" aria-controls="ace-table-content">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{localize "FUACE.SharedTable"}}
+        <span class="ace-count">{{table.length}}</span>
+        <i class="fa-solid {{#if tableOpen}}fa-chevron-up{{else}}fa-chevron-down{{/if}}" aria-hidden="true"></i>
+      </button>
+      <div id="ace-table-content" class="ace-dock-surface ace-table-content" {{#unless tableOpen}}hidden{{/unless}}>
+        {{#if table.length}}
+          <div class="ace-table-cards">{{#each table}}{{> "fuAceCard" blocked=../busy}}{{/each}}</div>
+        {{else}}
+          <p class="ace-empty">{{localize "FUACE.EmptyTable"}}</p>
+        {{/if}}
+        {{#if tableSelected}}
+          {{> "fuAceSelection"}}
+        {{else}}
+          {{#unless handSelected}}
+            {{#if pendingHint}}
+              <div class="ace-resolution-pending" role="status">
+                <span>{{pendingHint}}</span>
+                <button type="button" data-action="chat" data-message-id="{{pendingMessageId}}">{{localize "FUACE.OpenChat"}}</button>
+              </div>
+            {{/if}}
+          {{/unless}}
+        {{/if}}
+      </div>
+    </section>
+  {{/if}}
+
+  {{#if showDock}}
+    <section class="ace-hand-dock" aria-label="{{localize 'FUACE.YourHand'}}">
+      {{#unless tableOpen}}
+        {{#unless handSelected}}
+          {{#if pendingHint}}
+            <div class="ace-resolution-pending" role="status">
+              <span>{{pendingHint}}</span>
+              <button type="button" data-action="chat" data-message-id="{{pendingMessageId}}">{{localize "FUACE.OpenChat"}}</button>
+            </div>
+          {{/if}}
+        {{/unless}}
+      {{/unless}}
+      {{#if rosterOpen}}
+        <section class="ace-dock-surface ace-menu" id="ace-roster" aria-labelledby="ace-roster-title">
+          <div class="ace-menu-header">
+            <h2 id="ace-roster-title"><i class="fa-solid fa-users" aria-hidden="true"></i> {{localize "FUACE.ConflictDesk"}}</h2>
+            <button type="button" data-action="setup"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{localize "FUACE.Setup"}}</button>
+          </div>
+          <div class="ace-menu-content ace-roster">
+            {{#each roster}}
+              <button type="button" class="ace-roster-player" data-action="player" data-user-id="{{id}}" aria-pressed="{{selected}}" {{#if ../busy}}disabled{{/if}}>
+                <img src="{{img}}" alt="">
+                <span class="ace-roster-name"><strong>{{name}}</strong>{{#if character}}<small>{{character}}</small>{{/if}}</span>
+                <span class="ace-roster-stacks">
+                  {{#if configured}}
+                    <span><i class="fa-solid fa-hand" aria-hidden="true"></i> {{localize "FUACE.HandTotal" count=hand}}</span>
+                    {{#if table}}<span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{localize "FUACE.TableTotal" count=table}}</span>{{/if}}
+                    <span><i class="fa-solid fa-cards" aria-hidden="true"></i> {{localize "FUACE.DeckTotal" count=draw}}</span>
+                    <span><i class="fa-solid fa-inbox" aria-hidden="true"></i> {{localize "FUACE.DiscardTotal" count=discard}}</span>
+                  {{else}}
+                    <span>{{localize "FUACE.SetupRepair"}}</span>
+                  {{/if}}
+                </span>
+              </button>
+            {{/each}}
+          </div>
+          <div class="ace-menu-footer">
+            <div class="ace-deck-tools" aria-label="{{name}}">
+              <span>{{name}}</span>
+              {{#if canDeal}}
+                {{#unless openingHand}}
+                  <button type="button" data-action="command" data-command="start" {{#unless canAct}}disabled{{/unless}}>{{localize "FUACE.RestartConflict"}}</button>
+                {{/unless}}
+              {{/if}}
+              <button type="button" data-action="command" data-command="draw" {{#unless canAct}}disabled{{else}}{{#unless canDraw}}disabled{{/unless}}{{/unless}}>{{localize "FUACE.Draw"}}</button>
+              <button type="button" data-action="command" data-command="reset" {{#unless canAct}}disabled{{/unless}}>{{localize "FUACE.RecallDeck"}}</button>
+            </div>
+            {{#if readyToDeal}}
+              <button type="button" class="ace-primary" data-action="deal" {{#unless canManage}}disabled{{/unless}}>
+                <i class="fa-solid fa-shuffle" aria-hidden="true"></i> {{localize "FUACE.DealHands" count=readyToDeal}}
+              </button>
+            {{/if}}
+          </div>
+        </section>
+      {{/if}}
+      {{#if setsOpen}}
+        <section class="ace-dock-surface ace-menu" id="ace-sets" aria-labelledby="ace-sets-title">
+          <div class="ace-menu-header">
+            <h2 id="ace-sets-title"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{localize "FUACE.SetGuide"}}</h2>
+            {{#if character}}<span class="ace-mp">{{mp}} MP</span>{{/if}}
+          </div>
+          <div class="ace-menu-content">
+            {{#each suggestions}}
+              <h3>{{localize title}}</h3>
+              <ul class="ace-sets">
+                {{#each sets}}
+                  <li><button type="button" data-action="suggest" data-ids="{{ids}}" data-zone="{{../zone}}">
+                    <strong>{{label}}</strong><span>{{localize "FUACE.MPCost" cost=cost}}</span>
+                    <small>{{detail}}</small><small>{{cards}}</small>
+                    {{#each paymentBlocks}}
+                      <small class="ace-set-block"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{this}}</small>
+                    {{/each}}
+                  </button></li>
+                {{/each}}
+              </ul>
+            {{else}}
+              <p class="ace-empty">{{localize "FUACE.NoSets"}}</p>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+
+      {{#if handOpen}}
+        <div class="ace-hand-content" id="ace-hand-content">
+          {{#if hand.length}}
+            <div class="ace-hand-cards">{{#each hand}}{{> "fuAceCard" blocked=../busy fanned=true}}{{/each}}</div>
+          {{else}}
+            <div class="ace-dock-surface ace-hand-empty">
+              {{#if openingHand}}
+                {{#if gm}}
+                  <button type="button" class="ace-primary" data-action="command" data-command="start" {{#unless canAct}}disabled{{/unless}}>
+                    <i class="fa-solid fa-shuffle" aria-hidden="true"></i> {{localize "FUACE.DealThisHand"}}
+                  </button>
+                {{else}}
+                  {{localize "FUACE.WaitingForDeal"}}
+                {{/if}}
+              {{else}}
+                {{localize "FUACE.EmptyHand"}}
+              {{/if}}
+            </div>
+          {{/if}}
+          {{#if handSelected}}{{> "fuAceSelection"}}{{/if}}
+        </div>
+      {{/if}}
+      <div class="ace-hand-toolbar" {{#if busy}}aria-busy="true"{{/if}}>
+        {{#if gm}}
+          <button type="button" class="ace-dock-trigger" data-action="menu" data-menu="roster" aria-expanded="{{rosterOpen}}" title="{{localize 'FUACE.ConflictDesk'}}">
+            <i class="fa-solid fa-users" aria-hidden="true"></i> {{localize "FUACE.ConflictDesk"}}
+            {{#if readyToDeal}}<span class="ace-count" title="{{localize 'FUACE.WaitingHands' count=readyToDeal}}">{{readyToDeal}}</span>{{/if}}
+          </button>
+        {{/if}}
+        {{#if configured}}
+          <button type="button" class="ace-dock-trigger ace-hand-trigger" data-action="hand" aria-expanded="{{handOpen}}" {{#if handOpen}}aria-controls="ace-hand-content"{{/if}}>
+            {{#unless handOpen}}
+              {{#if hand.length}}
+                <span class="ace-hand-peek" aria-hidden="true">
+                  {{#each hand}}<img src="{{img}}" alt="" style="--ace-x: {{spread}}px; --ace-turn: {{angle}}deg; --ace-drop: {{drop}}px">{{/each}}
+                </span>
+              {{/if}}
+            {{/unless}}
+            <i class="fa-solid fa-hand" aria-hidden="true"></i> {{#if gm}}{{name}}{{else}}{{localize "FUACE.YourHand"}}{{/if}}
+            <span class="ace-count">{{hand.length}}/5</span>
+            <i class="fa-solid {{#if handOpen}}fa-chevron-down{{else}}fa-chevron-up{{/if}}" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="ace-dock-trigger" data-action="menu" data-menu="sets" aria-expanded="{{setsOpen}}">
+            <i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{localize "FUACE.Sets"}}
+          </button>
+          {{#if character}}<span class="ace-mp">{{mp}} MP</span>{{/if}}
+        {{/if}}
+        {{#if status}}<span class="ace-hud-status" role="status" title="{{localize status.detail}}">{{localize status.label}}</span>{{/if}}
+        {{#if busy}}
+          <span class="ace-hud-status" role="status" aria-label="{{localize 'FUACE.UpdatingCards'}}">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          </span>
+        {{/if}}
+      </div>
+    </section>
+  {{else}}
+    {{#if gm}}
+      <section class="ace-hand-dock">
+        <button type="button" class="ace-dock-trigger" data-action="setup">
+          <i class="fa-solid fa-cards" aria-hidden="true"></i> {{localize "FUACE.SetupAce"}}
+        </button>
+      </section>
+    {{/if}}
+  {{/if}}
+</div>

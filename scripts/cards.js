@@ -20,7 +20,7 @@ export async function draw({ deck, hand, discard, table }, count) {
       const owned = discard.cards.filter(card => card.source?.id === deck.id);
       if (!owned.length) break;
       await move(discard, deck, owned.map(card => card.id));
-      await deck.shuffle();
+      await deck.shuffle(OPTIONS);
     }
     const batch = Math.min(remaining, deck.availableCards.length);
     const previous = hand.cards.size;
@@ -37,7 +37,7 @@ export async function resetDeck(assignment, start = false) {
   if (deck.drawnCards.length || [hand, table].some(stack => stack.cards.some(card => card.source?.id === deck.id))) {
     throw new Error('Recall was interrupted. Check the deck before continuing.');
   }
-  await deck.shuffle();
+  await deck.shuffle(OPTIONS);
   if (start) await draw(assignment, 5);
 }
 

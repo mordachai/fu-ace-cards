@@ -1,5 +1,5 @@
 const foundryGlobals = ['canvas', 'CONFIG', 'CONST', 'foundry', 'game', 'Hooks', 'ui'];
-const browserGlobals = ['console', 'document'];
+const browserGlobals = ['console', 'document', 'requestAnimationFrame', 'ResizeObserver'];
 
 export default [{
   files: ['scripts/**/*.js', 'test/**/*.js'],

@@ -1,4 +1,144 @@
 let adapter;
+let chatBuilder;
+
+function matchesItem(item, type, name) {
+  return item.type === type && (item.system?.fuid === name.replaceAll(' ', '-') ||
+    item.name.trim().toLowerCase() === name);
+}
+
+export function ownsCharacter(user, actor) {
+  return actor?.type === 'character' && actor.testUserPermission(user, 'OWNER');
+}
+
+function hasAceItems(actor) {
+  return actor.items.some(item => matchesItem(item, 'class', 'ace of cards') || matchesItem(item, 'skill', 'magic cards'));
+}
+
+export function cardCharacters(user) {
+  if (!user) return [];
+  return game.actors.filter(actor => ownsCharacter(user, actor) && hasAceItems(actor));
+}
+
+export function cardCharacter(user, assignment) {
+  if (!user || !assignment) return undefined;
+  if (assignment.actorId) return game.actors.get(assignment.actorId);
+  if (ownsCharacter(user, user.character)) return user.character;
+  const candidates = cardCharacters(user);
+  if (candidates.length === 1) return candidates[0];
+}
+
+export function canDealCards(user, assignment) {
+  const actor = cardCharacter(user, assignment);
+  return Boolean(ownsCharacter(user, actor) && hasAceItems(actor));
+}
+
+export function aceSkills(actor) {
+  const skill = name => actor?.items.find(item => matchesItem(item, 'skill', name));
+  return {
+    magic: skill('magic cards')?.system.level.value ?? 1,
+    mulligan: skill('mulligan')?.system.level.value ?? 0,
+    forbiddenRite: actor?.items.some(item => matchesItem(item, 'heroic', 'forbidden rite')) ?? false
+  };
+}
+
+export function damageElementDisplay(element) {
+  const config = CONFIG.FU;
+  return {
+    name: game.i18n.localize(config?.damageTypes?.[element] ?? element),
+    icon: config?.affinityIcons?.[element]
+  };
+}
+
+function resolutionCardData(operation) {
+  const { cards, cost, type, effect, element, statuses, targets } = operation;
+  const localize = key => game.i18n.localize(key);
+  const format = (key, data) => game.i18n.format(`FUACE.${key}`, data);
+  const elementDisplay = element ? damageElementDisplay(element) : undefined;
+  const { amount } = effect;
+  const tags = [{ tag: 'FUACE.ChatMagicCards' }];
+  if (effect.targets) tags.push({ tag: 'FU.Multiple' });
+  tags.push({ tag: 'FUACE.ChatMP', value: cost, flip: true });
+
+  let description;
+  switch (effect.kind) {
+    case 'damage':
+      description = format(effect.limit ? 'ChatDamageLimited' : 'ChatDamageEnemies', {
+        amount, limit: effect.limit
+      });
+      break;
+    case 'recover':
+      description = format('ChatRecoverAllies', { amount, resources: effect.resources.join(' / ').toUpperCase() });
+      break;
+    case 'status':
+      description = format(effect.remove ? 'ChatRemoveStatuses' : 'ChatApplyStatuses', {
+        statuses: statuses.map(status => localize(`FUACE.Status.${status}`)).join(', ')
+      });
+      break;
+    case 'attack':
+      description = effect.manual;
+      break;
+    default:
+      description = localize('FUACE.ChatNoSetEffect');
+  }
+  return {
+    tags, description, amount, element, elementDisplay, manual: effect.kind === 'attack' ? undefined : effect.manual,
+    requirement: type !== 'no-effect' ? localize(`FUACE.SetRequirement.${type}`) : undefined,
+    targets: effect.targets ? format('ChatSelectedTargets', { count: targets.length }) : undefined,
+    damage: effect.kind === 'damage',
+    ignoresAffinity: effect.ignoreResistance,
+    breakdown: effect.breakdown,
+    rankLabel: type === 'double-trouble' ? 'FUACE.ChatHighestRank' : 'FUACE.ChatRankTotal',
+    recovery: effect.kind === 'recover' ? effect.resources.join(' / ').toUpperCase() : undefined,
+    cards: cards.map(card => ({
+      ...card,
+      assignment: card.joker && card.suit && card.rank
+        ? format('ChatJokerAssignment', { rank: card.rank, suit: localize(`FUACE.Suit.${card.suit}`) })
+        : undefined
+    }))
+  };
+}
+
+export async function createResolutionChat(actor, moduleId, operation) {
+  const ChatMessage = foundry.documents.ChatMessage;
+  const id = foundry.utils.randomID();
+  const flags = { [moduleId]: { operation: { ...operation, id } } };
+  const view = resolutionCardData(operation);
+  const content = await foundry.applications.handlebars.renderTemplate(
+    `modules/${moduleId}/templates/chat-resolution.hbs`, view
+  );
+  // ProjectFU 5.0.1 uses this builder internally and does not expose it on game.projectfu.
+  chatBuilder ??= import('/systems/projectfu/module/helpers/chat-builder.mjs')
+    .then(({ FUChatBuilder }) => FUChatBuilder)
+    .catch(() => undefined);
+  const Builder = await chatBuilder;
+  if (!Builder) {
+    const message = await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }), flavor: `${operation.label} · ${operation.cost} MP`, content, flags
+    });
+    if (!message) throw new Error('The resolution chat message could not be created.');
+    return message;
+  }
+
+  const item = actor.items.find(item => matchesItem(item, 'skill', 'magic cards'));
+  const builder = new Builder(actor, item).withFlags(flags);
+  builder.renderData.tags.push(...view.tags);
+  const flavor = item ? {
+    order: NaN,
+    partial: 'systems/projectfu/templates/chat/chat-check-flavor-item-v2.hbs',
+    data: { item: { id: item.id, uuid: item.uuid, img: item.img, pack: item.pack, name: operation.label } }
+  } : {
+    order: NaN,
+    partial: 'systems/projectfu/templates/chat/chat-check-flavor-check.hbs',
+    data: { title: operation.label }
+  };
+  builder.sections.push(flavor, { order: 0, content });
+  await builder.create();
+  // The builder awaits creation but does not return the document in ProjectFU 5.0.1.
+  const message = game.messages.find(message => message.author?.id === game.user.id &&
+    message.getFlag(moduleId, 'operation')?.id === id);
+  if (!message) throw new Error('The resolution chat message could not be found.');
+  return message;
+}
 
 export function supportsAutomation() {
   return game.system.id === 'projectfu' && game.system.version === '5.0.1';

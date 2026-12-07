@@ -1,7 +1,7 @@
-import { MODULE_ID, getAssignment, cardData, characterOptions } from './config.js';
+import { MODULE_ID, getAssignment, cardData, characterOptions, hasStacks, settings } from './config.js';
 import { discardCards, draw, move, resetDeck, setJoker } from './cards.js';
 import { findSets, getEffect, mpLimit, mulliganLimit, SET_NAMES, STATUS_IDS } from './rules.js';
-import { applyEffect } from './projectfu.js';
+import { applyEffect, canDealCards, cardCharacter, createResolutionChat, ownsCharacter } from './projectfu.js';
 
 const flags = message => message.flags[MODULE_ID] ?? {};
 const chatClass = () => foundry.documents.ChatMessage;
@@ -9,7 +9,7 @@ let queue = Promise.resolve();
 const REQUEST_WINDOW = 30_000;
 const requestIsCurrent = message => Date.now() - message.timestamp <= REQUEST_WINDOW;
 
-function serialize(action) {
+export function serializeCardAction(action) {
   const result = queue.then(action);
   queue = result.catch(() => {});
   return result;
@@ -19,12 +19,17 @@ function enqueueRequest(message) {
   const request = flags(message).request;
   if (!request || !game.user.isGM || game.users.activeGM?.id !== game.user.id || !message.whisper.includes(game.user.id)) return;
   const intent = foundry.utils.deepClone(request);
-  void serialize(() => handleRequest(message, intent)).catch(error => console.error(`${MODULE_ID} | Could not record card request result`, error));
+  void serializeCardAction(() => handleRequest(message, intent)).catch(error => console.error(`${MODULE_ID} | Could not record card request result`, error));
 }
 
 export function registerRequests() {
   Hooks.on('createChatMessage', (message, _options, userId) => {
     if (message.author?.id === userId) enqueueRequest(message);
+  });
+  Hooks.on('updateChatMessage', (message, changes) => {
+    const receipt = changes.flags?.[MODULE_ID]?.receipt;
+    if (message.author?.id === game.user.id && flags(message).request && receipt &&
+      !['Processing', 'Complete'].includes(receipt)) ui.notifications.warn(receipt);
   });
   const recover = () => {
     if (!game.ready || !game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
@@ -39,7 +44,7 @@ export function registerRequests() {
 export async function submit(action, payload = {}, userId = game.user.id) {
   if (game.user.isGM) {
     if (game.users.activeGM?.id !== game.user.id) throw new Error('The active GM coordinates card actions.');
-    return serialize(() => perform(game.users.get(userId), { action, ...payload }));
+    return serializeCardAction(() => perform(game.users.get(userId), { action, ...payload }));
   }
   const gm = game.users.activeGM;
   if (!gm) throw new Error('An active GM is needed to move or resolve cards.');
@@ -50,7 +55,7 @@ export async function submit(action, payload = {}, userId = game.user.id) {
   await chatClass().create({
     author: game.user.id, whisper: [gm.id, game.user.id], content: 'Ace of Cards request',
     flags: { [MODULE_ID]: { request: { action, ...payload } } }
-  });
+  }, { notify: false, scroll: false });
 }
 
 async function handleRequest(message, request) {
@@ -66,8 +71,45 @@ async function handleRequest(message, request) {
 
 function ensureAssignment(user) {
   const assignment = user && getAssignment(user.id);
-  if (!assignment?.deck || !assignment.hand || !assignment.discard || !assignment.table) throw new Error('Ask the GM to assign the Ace of Cards stacks.');
+  if (!hasStacks(assignment)) throw new Error(game.i18n.localize('FUACE.Unassigned'));
   return assignment;
+}
+
+export function pendingResolutionFor(userId) {
+  return game.messages.find(message => {
+    const operation = flags(message).operation;
+    return message.author?.isGM && operation?.version === 1 && operation.userId === userId &&
+      !['complete', 'cancelled'].includes(operation.state);
+  });
+}
+
+export function needsOpeningHand(assignment) {
+  return hasStacks(assignment) && assignment.deck.availableCards.length > 0 && !assignment.deck.drawnCards.length &&
+    !assignment.hand.cards.size && !assignment.discard.cards.size &&
+    !assignment.table.cards.some(card => card.source?.id === assignment.deck.id);
+}
+
+export async function dealOpeningHands() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) {
+    throw new Error(game.i18n.localize('FUACE.SetupActiveGM'));
+  }
+  return serializeCardAction(async () => {
+    let dealt = 0;
+    const failed = [];
+    const config = settings();
+    for (const id of Object.keys(config.players)) {
+      const player = game.users.get(id);
+      const assignment = getAssignment(id, config);
+      if (!player || !canDealCards(player, assignment) || !needsOpeningHand(assignment)) continue;
+      try {
+        await perform(player, { action: 'start' });
+        dealt++;
+      } catch (error) {
+        failed.push(`${player.name}: ${error.message}`);
+      }
+    }
+    return { dealt, failed };
+  });
 }
 
 function readSelection(ids, stack, deck) {
@@ -80,21 +122,24 @@ function readSelection(ids, stack, deck) {
 }
 
 async function perform(user, request, requestId) {
+  if (request.action === 'choose-element') return chooseDamageElement(user, request.messageId, request.element);
   const assignment = ensureAssignment(user);
   const { deck, hand, table } = assignment;
-  const actor = user.character;
+  const actor = cardCharacter(user, assignment);
   const skill = characterOptions(actor, assignment);
-  const pending = game.messages.some(message => message.author?.isGM && flags(message).operation?.userId === user.id &&
-    !['complete', 'cancelled'].includes(flags(message).operation.state));
-  if (pending) throw new Error('Ask the GM to finish the pending card resolution first.');
+  if (pendingResolutionFor(user.id)) throw new Error(game.i18n.localize('FUACE.FinishPendingResolution'));
   switch (request.action) {
     case 'draw': {
       if (requestId) throw new Error('Only the GM may draw a card as a manual adjustment.');
+      if (!canDealCards(user, assignment)) throw new Error(game.i18n.localize('FUACE.NeedsAceCharacter'));
       return draw(assignment, 1);
     }
     case 'start':
     case 'reset': {
       if (!user.isGM && requestId) throw new Error('Only the GM may start or reset a conflict.');
+      if (request.action === 'start' && !canDealCards(user, assignment)) {
+        throw new Error(game.i18n.localize('FUACE.NeedsAceCharacter'));
+      }
       return resetDeck(assignment, request.action === 'start');
     }
     case 'play': return move(hand, table, readSelection(request.ids, hand, deck).map(card => card.id));
@@ -121,12 +166,15 @@ async function perform(user, request, requestId) {
 async function beginResolution(user, actor, assignment, request, requestId) {
   const { deck, hand, table, discard } = assignment;
   const skill = characterOptions(actor, assignment);
-  if (!actor || !actor.testUserPermission(user, 'OWNER')) throw new Error('Assign an owned character to this player.');
+  if (!ownsCharacter(user, actor) || (request.actorId && request.actorId !== actor.id)) {
+    throw new Error(game.i18n.localize('FUACE.ResolutionActorUnavailable'));
+  }
   const source = request.zone === 'table' ? table : hand;
   const cards = readSelection(request.ids, source, deck).map(cardData);
   const { type } = request;
   const matches = findSets(cards, { forbiddenRite: skill.forbiddenRite && skill.magic === 3 });
-  const noEffect = type === 'no-effect' && !matches.length && cards.length >= 2 && cards.every(card => !card.joker || card.rank);
+  const noEffect = type === 'no-effect' && !matches.length && cards.length >= 2 &&
+    cards.every(card => !card.joker || (card.rank && card.suit));
   if (!noEffect && !matches.includes(type)) throw new Error('These cards no longer make that set.');
   const label = noEffect ? 'Magic Cards · No effect' : SET_NAMES[type];
   const cost = cards.length * 5;
@@ -140,8 +188,7 @@ async function beginResolution(user, actor, assignment, request, requestId) {
     const rite = 'Before drawing replacements, you may return any number of non-Jokers from your discard pile to the deck and shuffle.';
     effect.manual = [effect.manual, rite].filter(Boolean).join(' ');
   }
-  const element = request.element || effect.elements?.[0];
-  if (effect.elements && !effect.elements.includes(element)) throw new Error('Select a valid damage element.');
+  const element = effect.elements?.length === 1 ? effect.elements[0] : undefined;
   const statuses = Array.isArray(request.statuses) ? [...new Set(request.statuses)] : [];
   if (effect.kind === 'status' && (statuses.length !== 2 || !statuses.every(id => STATUS_IDS.includes(id)))) {
     throw new Error('Choose exactly two different statuses.');
@@ -154,10 +201,7 @@ async function beginResolution(user, actor, assignment, request, requestId) {
   if (effect.limit && targets.length > effect.limit) throw new Error('Select at most two different enemies.');
   const operation = { version: 1, requestId, state: 'paying', userId: user.id, actorUuid: actor.uuid, cards, cost, type,
     label, effect, element, statuses, targets, completed: [], deckId: deck.id, handId: hand.id, discardId: discard.id };
-  const message = await chatClass().create({
-    author: game.user.id, speaker: chatClass().getSpeaker({ actor }), content: label,
-    flags: { [MODULE_ID]: { operation } }
-  });
+  const message = await createResolutionChat(actor, MODULE_ID, operation);
   const save = async state => {
     operation.state = state;
     await message.setFlag(MODULE_ID, 'operation', operation);
@@ -179,15 +223,32 @@ async function beginResolution(user, actor, assignment, request, requestId) {
   }
 }
 
+export function needsDamageElement(operation) {
+  return Boolean(operation.effect.elements?.length && !operation.element);
+}
+
+function chooseDamageElement(user, messageId, element) {
+  const message = typeof messageId === 'string' && game.messages.get(messageId);
+  const operation = message && flags(message).operation;
+  if (!message?.author?.isGM || operation?.version !== 1 || operation.userId !== user?.id ||
+    operation.state !== 'awaiting-effect' || !needsDamageElement(operation)) {
+    throw new Error(game.i18n.localize('FUACE.ChatElementUnavailable'));
+  }
+  if (!operation.effect.elements.includes(element)) throw new Error(game.i18n.localize('FUACE.ChatInvalidElement'));
+  return message.setFlag(MODULE_ID, 'operation.element', element);
+}
+
 export function finishResolution(message, mode) {
-  return serialize(async () => {
+  return serializeCardAction(async () => {
     const operation = foundry.utils.deepClone(flags(message).operation);
     if (!game.user.isGM || game.users.activeGM?.id !== game.user.id || !message.author?.isGM ||
       operation?.version !== 1) throw new Error('This resolution is already in progress or needs GM review.');
-    if (mode === 'close' && ['review', 'paying', 'discarding', 'applying', 'drawing'].includes(operation.state)) {
+    const waitingForChoice = operation.state === 'awaiting-effect' && needsDamageElement(operation);
+    if (mode === 'close' && (waitingForChoice || ['review', 'paying', 'discarding', 'applying', 'drawing'].includes(operation.state))) {
       return message.setFlag(MODULE_ID, 'operation', { ...operation, state: 'cancelled' });
     }
     if (!['apply', 'manual'].includes(mode) || operation.state !== 'awaiting-effect') throw new Error('This effect has already been processed.');
+    if (waitingForChoice) throw new Error(game.i18n.localize('FUACE.ChatWaitingElement'));
     const user = game.users.get(operation.userId);
     const assignment = ensureAssignment(user);
     if (assignment.deck.id !== operation.deckId || assignment.hand.id !== operation.handId || assignment.discard.id !== operation.discardId) {

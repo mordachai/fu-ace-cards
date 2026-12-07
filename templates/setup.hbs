@@ -1,27 +1,86 @@
 <div class="ace-setup">
-  <label>{{localize "FUACE.SharedTable"}}
-    <select name="table" required><option value="">{{localize "FUACE.SelectPile"}}</option>{{#each tables}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-  </label>
-  <div class="ace-assignments">
-    {{#each players}}
-      <fieldset>
-        <legend>{{name}}{{#if character}} · {{character}}{{/if}}</legend>
-        <div class="ace-grid">
-          <label>{{localize "FUACE.Deck"}} <select name="{{id}}-deck"><option value="">{{localize "FUACE.None"}}</option>{{#each decks}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
-          <label>{{localize "FUACE.Hand"}} <select name="{{id}}-hand"><option value="">{{localize "FUACE.None"}}</option>{{#each hands}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
-          <label>{{localize "FUACE.Discard"}} <select name="{{id}}-discard"><option value="">{{localize "FUACE.None"}}</option>{{#each discards}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
-          <label>{{localize "FUACE.MagicSkill"}} <input name="{{id}}-magic" type="number" min="0" max="3" value="{{magic}}"></label>
-          <label>{{localize "FUACE.MulliganSkill"}} <input name="{{id}}-mulligan" type="number" min="0" max="2" value="{{mulligan}}"></label>
-          <label><input name="{{id}}-forbiddenRite" type="checkbox" {{#if forbiddenRite}}checked{{/if}}> {{localize "FUACE.ForbiddenRite"}}</label>
-        </div>
-        <div class="ace-grid">
-          {{#each suits}}
-            <label>{{suit}} <select name="{{../id}}-{{suit}}">{{#each elements}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
-          {{/each}}
-        </div>
+  <div class="ace-setup-body">
+    {{#if needsDeck}}
+      <fieldset class="ace-deck-picker">
+        <legend>{{localize "FUACE.ChooseDeck"}}</legend>
+        {{#if decks.length}}
+          <div class="ace-deck-gallery">
+            {{#each decks}}
+              <label class="ace-deck-tile">
+                <input type="radio" name="deck" value="{{id}}" {{#if selected}}checked{{/if}} required>
+                <span class="ace-deck-art">
+                  <img class="ace-deck-back" src="{{back}}" alt="">
+                  <img class="ace-deck-accent" src="{{accent}}" alt="">
+                  <img class="ace-deck-front" src="{{front}}" alt="">
+                </span>
+                <span class="ace-deck-name">{{name}}</span>
+              </label>
+            {{/each}}
+          </div>
+        {{else}}
+          <p role="status">{{localize "FUACE.SetupNoDecks"}}</p>
+        {{/if}}
       </fieldset>
-    {{/each}}
+    {{/if}}
+
+    <section class="ace-setup-players">
+      <h2>{{localize "FUACE.SetupPlayers"}}</h2>
+      {{#each players}}
+        <div class="ace-player-row">
+          <details class="ace-player-setup">
+            <summary>
+              <img class="ace-player-portrait" src="{{img}}" alt="">
+              <span class="ace-player-name">
+                <strong>{{name}}</strong>{{#if character}}<small>{{character}}</small>{{/if}}
+              </span>
+              {{#if assigned}}
+                <span class="ace-player-state" title="{{deck}}">
+                  {{#if complete}}<i class="fa-solid fa-check" aria-hidden="true"></i> {{localize "FUACE.SetupReady"}}
+                  {{else}}{{localize "FUACE.SetupRepair"}}{{/if}}
+                </span>
+              {{/if}}
+            </summary>
+            <div class="ace-player-options">
+              {{#if chooseCharacter}}
+                <label>{{localize "FUACE.DeckCharacter"}}
+                  <select name="{{id}}-actor"><option value="">{{localize "FUACE.ChooseCharacter"}}</option>
+                    {{#each characters}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                  </select>
+                </label>
+              {{else}}
+                <input type="hidden" name="{{id}}-actor" value="{{actorId}}">
+              {{/if}}
+              <label>{{localize "FUACE.MagicSkill"}} <input name="{{id}}-magic" type="number" min="0" max="3" value="{{magic}}" placeholder="{{localize 'FUACE.AutoNumber' value=auto.magic}}"></label>
+              <label>{{localize "FUACE.MulliganSkill"}} <input name="{{id}}-mulligan" type="number" min="0" max="2" value="{{mulligan}}" placeholder="{{localize 'FUACE.AutoNumber' value=auto.mulligan}}"></label>
+              <label>{{localize "FUACE.ForbiddenRite"}} <select name="{{id}}-forbiddenRite">{{#each rites}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+              <div class="ace-suit-options">
+                {{#each suits}}
+                  <label>{{localize (concat "FUACE.Suit." suit)}} <select name="{{../id}}-{{suit}}">{{#each elements}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+                {{/each}}
+              </div>
+            </div>
+          </details>
+          {{#unless assigned}}
+            <input class="ace-player-include" aria-label="{{localize 'FUACE.IncludePlayer' player=name}}" type="checkbox" name="{{id}}-include" checked>
+          {{/unless}}
+        </div>
+      {{else}}
+        <p>{{localize "FUACE.SetupNoPlayers"}}</p>
+      {{/each}}
+    </section>
   </div>
-  <label><input type="checkbox" name="permissions"> {{localize "FUACE.Permissions"}}</label>
-  <button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{localize "FUACE.Save"}}</button>
+  <footer class="ace-setup-footer">
+    <span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{localize "FUACE.SetupStacks"}}</span>
+    <button type="submit" {{#unless activeGM}}disabled{{/unless}} {{#unless players.length}}disabled{{/unless}}>
+      <span class="ace-setup-idle">
+        <i class="fa-solid {{#if ready}}fa-check{{else}}fa-wand-magic-sparkles{{/if}}" aria-hidden="true"></i>
+        {{#if ready}}{{localize "FUACE.Save"}}{{else}}{{localize "FUACE.SetupCreate"}}{{/if}}
+      </span>
+      <span class="ace-setup-saving">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        {{localize "FUACE.SetupSaving"}}
+      </span>
+    </button>
+    {{#unless activeGM}}<small role="status">{{localize "FUACE.SetupActiveGM"}}</small>{{/unless}}
+  </footer>
 </div>
