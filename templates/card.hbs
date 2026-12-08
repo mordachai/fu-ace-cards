@@ -1,7 +1,7 @@
 <div class="ace-card" data-card-id="{{id}}" data-card-suit="{{suit}}" {{#if fanned}}style="--ace-turn: {{angle}}deg; --ace-drop: {{lift}}px"{{/if}}>
   {{#if selectable}}
     <button class="ace-card-face" type="button" title="{{display}}" data-action="select" data-zone="{{zone}}" data-id="{{id}}" {{#if userId}}data-user-id="{{userId}}"{{/if}} aria-pressed="{{selected}}" {{#if blocked}}disabled{{/if}}>
-      <img src="{{img}}" alt=""><span>{{display}}</span>
+      {{> "fuAceCardArt"}}<span>{{display}}</span>
     </button>
     {{#if canEdit}}
       {{#if joker}}
@@ -11,7 +11,7 @@
       {{/if}}
     {{/if}}
   {{else}}
-    <div class="ace-card-face" title="{{display}}"><img src="{{img}}" alt=""><span>{{display}}</span></div>
+    <div class="ace-card-face" title="{{display}}">{{> "fuAceCardArt"}}<span>{{display}}</span></div>
   {{/if}}
   {{#if owner}}<span class="ace-card-owner" title="{{owner}}">{{owner}}</span>{{/if}}
 </div>

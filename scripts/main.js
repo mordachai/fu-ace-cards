@@ -32,6 +32,7 @@ Hooks.once('init', () => {
 Hooks.once('ready', async () => {
   await foundry.applications.handlebars.loadTemplates({
     fuAceCard: `modules/${MODULE_ID}/templates/card.hbs`,
+    fuAceCardArt: `modules/${MODULE_ID}/templates/card-art.hbs`,
     fuAceSelection: `modules/${MODULE_ID}/templates/selection.hbs`,
     fuAceMP: `modules/${MODULE_ID}/templates/mp.hbs`,
     fuAceEffectSummary: `modules/${MODULE_ID}/templates/effect-summary.hbs`

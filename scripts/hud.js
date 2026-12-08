@@ -42,6 +42,14 @@ function fan(cards) {
   });
 }
 
+function jokerArt(deck, suit, rank) {
+  if (!suit || !rank) return;
+  for (const card of deck?.cards ?? []) {
+    const view = cardData(card);
+    if (!view.joker && view.suit === suit && view.rank === rank) return view.img;
+  }
+}
+
 function openChat(messageId) {
   ui.sidebar.changeTab('chat', 'primary');
   ui.sidebar.expand();
@@ -240,6 +248,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   viewCard(card, zone, own, owner, canEdit) {
     const view = cardData(card);
     return { ...view, own, selectable: own, canEdit, owner, zone, deckId: card.source?.id, selected: this.zone === zone && this.selected.has(card.id),
+      ghostArt: view.joker ? jokerArt(card.source, view.suit, view.rank) : undefined,
       display: view.joker && view.rank ? `Joker (${view.rank} ${view.suit})` : view.name };
   }
 
@@ -394,10 +403,11 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const assignment = getAssignment(playerId);
     const card = assignment?.[zone]?.cards.get(id);
     if (!card || card.source?.id !== assignment.deckId) return;
-    const { rank, suit } = cardData(card);
+    const { rank, suit, img } = cardData(card);
     const editor = this.jokerEditor = {};
     try {
       const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/joker.hbs`, {
+        img,
         suits: Object.entries(DEFAULT_SUITS).map(([value, defaultElement]) => {
           const name = localize(`Suit.${value}`).replace(/^[♣♦♥♠]\s*/u, '');
           const element = assignment.suits?.[value] ?? defaultElement;
@@ -409,22 +419,28 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
         }),
         ranks: Array.from({ length: 7 }, (_, index) => ({ value: index + 1, selected: index + 1 === rank }))
       });
-      const data = await DialogV2.input({ classes: ['fu-ace', 'fu-ace-dialog'], window: { title: localize('AssignJoker') }, rejectClose: false,
+      const data = await DialogV2.input({ classes: ['fu-ace', 'fu-ace-dialog'], window: { title: localize('AssignJoker') },
+        position: { width: 510 }, rejectClose: false,
         content,
         render: (_event, dialog) => {
           editor.dialog = dialog;
           const form = dialog.element.querySelector('.dialog-form');
           const confirm = form.querySelector('button[data-action="ok"]');
-          const updateConfirm = () => {
+          const ghost = form.querySelector('.ace-card-ghost');
+          const updateSelection = () => {
             const selected = form.querySelectorAll('input:checked').length;
             confirm.disabled = !(selected === 2 || (suit && selected === 0));
+            const art = jokerArt(assignment.deck, form.elements.suit.value, Number(form.elements.rank.value));
+            if (art) ghost.setAttribute('src', art);
+            else ghost.removeAttribute('src');
+            ghost.hidden = !art;
           };
-          form.addEventListener('change', updateConfirm);
+          form.addEventListener('change', updateSelection);
           form.querySelector('.ace-joker-reset').addEventListener('click', () => {
             form.querySelectorAll('input:checked').forEach(input => { input.checked = false; });
-            updateConfirm();
+            updateSelection();
           });
-          updateConfirm();
+          updateSelection();
         }
       });
       if (data) await this.run(() => submit('joker', { id, zone, suit: data.suit || '', rank: Number(data.rank) || null }, playerId),

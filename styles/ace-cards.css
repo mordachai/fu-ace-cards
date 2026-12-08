@@ -475,6 +475,30 @@
   font-size: var(--font-size-xs, .7rem);
   line-height: 1.25;
 }
+.ace-card-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: .2rem;
+}
+.ace-card-art:has(> .ace-card-ghost:not([hidden])) { background: #eaf5f3; }
+.ace-card-art:has(> .ace-card-ghost:not([hidden])) > img:first-child { opacity: .48; }
+.ace-card-art > img { display: block; }
+.ace-card-art > .ace-card-ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: .82;
+  mix-blend-mode: multiply;
+  filter: saturate(.72);
+  mask-image: radial-gradient(ellipse at center, #000 28%, #000d 52%, transparent 76%);
+  pointer-events: none;
+}
+.ace-card-art > .ace-card-ghost[hidden] { display: none; }
 .fu-ace-hud .ace-card-owner { color: var(--ace-muted); padding: .17rem .15rem 0; }
 .fu-ace-hud .ace-card .ace-joker {
   position: absolute;
@@ -710,6 +734,14 @@
 .fu-ace-hud .ace-hud-busy { position: absolute; inset-inline-start: 100%; }
 
 .fu-ace-dialog .window-content { padding: .75rem; }
+.fu-ace-dialog .ace-joker-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+}
+.fu-ace-dialog .ace-joker-preview img { width: 100%; aspect-ratio: 2 / 3; object-fit: contain; border: 0; }
+.fu-ace-dialog .ace-joker-fields { display: grid; gap: .6rem; }
 .fu-ace-dialog .ace-joker-choices { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .fu-ace-dialog .ace-joker-choices legend {
   color: var(--ace-ink);
@@ -797,6 +829,10 @@
   outline-offset: 2px;
 }
 .fu-ace-dialog .ace-joker-reset { justify-self: end; height: auto; margin: 0; white-space: nowrap; }
+@media (max-width: 440px) {
+  .fu-ace-dialog .ace-joker-editor { grid-template-columns: minmax(0, 1fr); }
+  .fu-ace-dialog .ace-joker-preview { width: 4rem; justify-self: center; }
+}
 @media (prefers-reduced-motion: reduce) {
   .fu-ace-hud :is(button, .ace-hand-peek) { transition: none; }
   .fu-ace-hud .ace-mp-short { animation: none; }

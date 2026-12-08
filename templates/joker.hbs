@@ -1,31 +1,36 @@
-<fieldset class="ace-joker-choices">
-  <legend>{{localize "FUACE.JokerSuit"}}</legend>
-  <div class="ace-joker-suits">
-    {{#each suits}}
-      <label class="ace-joker-option">
-        <input type="radio" name="suit" value="{{value}}" aria-label="{{tooltip}}" {{#if selected}}checked{{/if}}>
-        <span class="ace-joker-tile" style="--ace-joker-accent: var(--border-{{element}}, #86a79a)" aria-hidden="true">
-          <i class="{{pfuIconClass icon}}"></i>
-          <span class="ace-joker-suit-divider">/</span>
-          <i class="fu-icon--s {{elementIcon}}"></i>
-        </span>
-        <span class="ace-joker-suit-tooltip" aria-hidden="true">{{tooltip}}</span>
-      </label>
-    {{/each}}
+<div class="ace-joker-editor">
+  <div class="ace-joker-preview" aria-hidden="true">{{> "fuAceCardArt" preview=true}}</div>
+  <div class="ace-joker-fields">
+    <fieldset class="ace-joker-choices">
+      <legend>{{localize "FUACE.JokerSuit"}}</legend>
+      <div class="ace-joker-suits">
+        {{#each suits}}
+          <label class="ace-joker-option">
+            <input type="radio" name="suit" value="{{value}}" aria-label="{{tooltip}}" {{#if selected}}checked{{/if}}>
+            <span class="ace-joker-tile" style="--ace-joker-accent: var(--border-{{element}}, #86a79a)" aria-hidden="true">
+              <i class="{{pfuIconClass icon}}"></i>
+              <span class="ace-joker-suit-divider">/</span>
+              <i class="fu-icon--s {{elementIcon}}"></i>
+            </span>
+            <span class="ace-joker-suit-tooltip" aria-hidden="true">{{tooltip}}</span>
+          </label>
+        {{/each}}
+      </div>
+    </fieldset>
+    <fieldset class="ace-joker-choices">
+      <legend>{{localize "FUACE.JokerRank"}}</legend>
+      <div class="ace-joker-ranks">
+        {{#each ranks}}
+          <label class="ace-joker-option">
+            <input type="radio" name="rank" value="{{value}}" {{#if selected}}checked{{/if}}>
+            <span class="ace-joker-tile">{{value}}</span>
+          </label>
+        {{/each}}
+        <button class="ace-joker-reset" type="button" data-tooltip="{{localize 'FUACE.JokerClear'}}">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          {{localize "FU.Reset"}}
+        </button>
+      </div>
+    </fieldset>
   </div>
-</fieldset>
-<fieldset class="ace-joker-choices">
-  <legend>{{localize "FUACE.JokerRank"}}</legend>
-  <div class="ace-joker-ranks">
-    {{#each ranks}}
-      <label class="ace-joker-option">
-        <input type="radio" name="rank" value="{{value}}" {{#if selected}}checked{{/if}}>
-        <span class="ace-joker-tile">{{value}}</span>
-      </label>
-    {{/each}}
-    <button class="ace-joker-reset" type="button" data-tooltip="{{localize 'FUACE.JokerClear'}}">
-      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-      {{localize "FU.Reset"}}
-    </button>
-  </div>
-</fieldset>
+</div>
