@@ -2,7 +2,7 @@
   "id": "fu-ace-cards",
   "title": "Fabula Ultima: Ace of Cards",
   "description": "Native card stacks, set resolution, and ProjectFU effects for the Fabula Ultima Ace of Cards class.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "compatibility": {
     "minimum": "14",

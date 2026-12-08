@@ -67,13 +67,21 @@ function text(parent, tag, content) {
   return element;
 }
 
-function addChatButton(actions, label, action, icon) {
-  const button = text(actions, 'button', label);
+function chatButton(container, label, icon) {
+  const button = text(container, 'button', label);
   button.type = 'button';
   button.className = 'fu-tag button';
   if (icon) addElementIcon(button, icon);
+  return button;
+}
+
+function addChatButton(actions, label, action, icon) {
+  bindChatAction(chatButton(actions, label, icon), action);
+}
+
+function bindChatAction(button, action) {
   button.addEventListener('click', async () => {
-    const buttons = actions.querySelectorAll('button');
+    const buttons = button.parentElement.querySelectorAll('button');
     buttons.forEach(control => { control.disabled = true; });
     try { await action(); }
     catch (error) { ui.notifications.error(error.message || String(error)); }
@@ -86,6 +94,18 @@ function addElementIcon(parent, icon, size = 'xs') {
   image.className = `fu-icon--${size} ${icon}`;
   image.setAttribute('aria-hidden', 'true');
   parent.append(image);
+  return image;
+}
+
+function elementChoice(container, element, amount) {
+  const { name, icon } = damageElementDisplay(element);
+  const label = amount == null ? name : game.i18n.format('FUACE.ChatElementDamage', { amount, element: name });
+  const button = chatButton(container, icon ? amount ?? '' : label);
+  button.setAttribute('aria-label', label);
+  button.style.setProperty('--ace-element-fill', `var(--background-${element}, none)`);
+  button.style.setProperty('--ace-element-border', `var(--border-${element}, var(--pfu-color-app-control-border))`);
+  if (icon) addElementIcon(button, icon, 's').dataset.tooltip = name;
+  return button;
 }
 
 function addPaymentControls(body, message, operation) {
@@ -93,43 +113,51 @@ function addPaymentControls(body, message, operation) {
   const localize = key => game.i18n.localize(`FUACE.${key}`);
   const fields = document.createElement('div');
   fields.className = 'ace-chat-choices';
-  body.append(fields);
-  const addChoices = (legend, name, type, choices) => {
+  if (effect.kind === 'status') {
     const group = document.createElement('fieldset');
     fields.append(group);
-    text(group, 'legend', localize(legend));
+    text(group, 'legend', localize('ResolveStatusCount'));
     const options = document.createElement('div');
     options.className = 'ace-chat-options';
     group.append(options);
-    for (const { id, label, icon } of choices) {
+    for (const id of STATUS_IDS) {
       const option = document.createElement('label');
       option.className = 'ace-inline-icon';
       const input = document.createElement('input');
-      input.type = type;
-      input.name = `${message.id}-${name}`;
+      input.type = 'checkbox';
       input.value = id;
-      option.append(input);
-      if (icon) addElementIcon(option, icon);
-      option.append(label);
+      option.append(input, localize(`Status.${id}`));
       options.append(option);
     }
-    return () => [...options.querySelectorAll('input:checked')].map(input => input.value);
-  };
-  const selectedStatuses = effect.kind === 'status' && addChoices('ResolveStatusCount', 'status', 'checkbox',
-    STATUS_IDS.map(id => ({ id, label: localize(`Status.${id}`) })));
-  const selectedElement = needsDamageElement(operation) && addChoices('ChatChooseElement', 'element', 'radio',
-    effect.elements.map(id => {
-      const { name, icon } = damageElementDisplay(id);
-      return { id, label: name, icon };
-    }));
+  }
+  const chooseElement = needsDamageElement(operation);
+  let element;
+  if (chooseElement) {
+    const group = document.createElement('fieldset');
+    group.className = 'ace-chat-element-picker';
+    fields.append(group);
+    text(group, 'legend', localize('ChatChooseElement'));
+    const options = document.createElement('div');
+    options.className = 'ace-chat-buttons ace-chat-elements pfu-tags';
+    group.append(options);
+    for (const id of effect.elements) {
+      const button = elementChoice(options, id, effect.amount);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => {
+        options.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-pressed', 'true');
+        element = id;
+      });
+    }
+  }
+  if (fields.childElementCount) body.append(fields);
   const actions = document.createElement('div');
   actions.className = 'ace-chat-buttons pfu-tags';
   body.append(actions);
   addChatButton(actions, game.i18n.format('FUACE.ChatPayMP', { cost: operation.cost }), () => {
-    const statuses = selectedStatuses ? selectedStatuses() : [];
-    const [element] = selectedElement ? selectedElement() : [];
-    if (selectedStatuses && statuses.length !== 2) throw new Error(localize('ResolveStatusCount'));
-    if (selectedElement && !element) throw new Error(localize('ChatChooseElement'));
+    const statuses = [...fields.querySelectorAll('input:checked')].map(input => input.value);
+    if (effect.kind === 'status' && statuses.length !== 2) throw new Error(localize('ResolveStatusCount'));
+    if (chooseElement && !element) throw new Error(localize('ChatChooseElement'));
     return submit('pay-resolution', { messageId: message.id, statuses, element });
   }, projectfuIcon('mp'));
   addChatButton(actions, localize('ChatCancelSet'), () => submit('cancel-resolution', { messageId: message.id }));
@@ -242,8 +270,8 @@ Hooks.on('renderChatMessageHTML', (message, html) => {
     actions.className = 'ace-chat-buttons ace-chat-elements pfu-tags';
     content.append(actions);
     for (const element of effect.elements) {
-      const { name, icon } = damageElementDisplay(element);
-      addChatButton(actions, name, () => submit('choose-element', { messageId: message.id, element }), icon);
+      const button = elementChoice(actions, element, effect.amount);
+      bindChatAction(button, () => submit('choose-element', { messageId: message.id, element }));
     }
   }
   const ready = operation.state === 'awaiting-effect' && !awaitingElement;

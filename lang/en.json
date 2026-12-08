@@ -101,6 +101,7 @@
     "ChatApplyStatuses": "Enemies in the scene suffer these statuses: {statuses}.",
     "ChatChosenElement": "Damage type: {element}.",
     "ChatChooseElement": "Choose a damage type.",
+    "ChatElementDamage": "{amount} {element} damage",
     "ChatWaitingElement": "Waiting for the player to choose a damage type.",
     "ChatElementUnavailable": "This damage type choice is no longer available to you.",
     "ChatInvalidElement": "Choose a damage type allowed by this set.",

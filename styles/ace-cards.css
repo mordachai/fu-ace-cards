@@ -15,12 +15,28 @@
 .ace-chat-choices legend { font-weight: 700; }
 .ace-chat-options { display: flex; flex-wrap: wrap; gap: .25rem .55rem; }
 .ace-chat-options input { margin-inline: 0; }
+.ace-chat-choices .ace-chat-element-picker { border: 0; padding-inline: 0; min-inline-size: 0; }
 .fu-ace-resolution :is(.ace-chat-buttons button, .ace-chat-choices),
 .fu-ace-set-chat summary {
   font-family: var(--font-primary, "PFU Sans Narrow", sans-serif);
   font-size: var(--font-size-small, .875rem);
 }
 .fu-ace-set-chat summary { font-weight: 700; }
+.ace-chat-elements > button.fu-tag {
+  background-image: var(--ace-element-fill, none);
+  border-color: var(--ace-element-border);
+  color: #fff;
+  font-size: 1.125rem;
+  text-shadow: -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
+}
+.ace-chat-elements i[data-tooltip] { flex: none; pointer-events: auto; }
+.ace-chat-elements > button.fu-tag:hover { color: #fff; }
+.ace-chat-elements > button.fu-tag[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    0 0 .5rem .125rem var(--ace-element-border);
+  filter: brightness(1.2);
+}
 
 .chat-message .chat-desc > .fu-ace-chat-cards {
   display: flex;
@@ -73,7 +89,24 @@
 
 .fu-ace-chat-breakdown > div { flex: 1; }
 .fu-ace-chat-breakdown > div + div { border-inline-start: 1px solid currentColor; }
-.fu-ace-chat-breakdown dt { font-size: var(--font-size-small, .875rem); }
+.fu-ace-chat-breakdown dt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25em;
+  font-size: var(--font-size-small, .875rem);
+}
+.fu-ace-chat-breakdown > div:nth-child(-n+2) > dt::before {
+  content: "";
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: var(--ace-breakdown-icon) center / contain no-repeat;
+}
+.fu-ace-chat-breakdown > div:first-child {
+  --ace-breakdown-icon: url("../../../systems/projectfu/styles/static/compendium/classes/ace-card/magic_cards.png");
+}
+.fu-ace-chat-breakdown > div:nth-child(2) { --ace-breakdown-icon: var(--icon-fu-roll-modifier); }
 .fu-ace-chat-breakdown dd { margin: 0; font-weight: bold; }
 
 .fu-ace {
