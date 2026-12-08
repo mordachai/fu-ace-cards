@@ -398,11 +398,12 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const editor = this.jokerEditor = {};
     try {
       const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/joker.hbs`, {
-        suits: Object.entries(DEFAULT_SUITS).map(([value, element]) => {
+        suits: Object.entries(DEFAULT_SUITS).map(([value, defaultElement]) => {
           const name = localize(`Suit.${value}`).replace(/^[♣♦♥♠]\s*/u, '');
-          const mapped = damageElementDisplay(assignment.suits?.[value] ?? element);
+          const element = assignment.suits?.[value] ?? defaultElement;
+          const mapped = damageElementDisplay(element);
           return {
-            value, icon: value.slice(0, -1), elementIcon: mapped.icon, selected: value === suit,
+            value, icon: value.slice(0, -1), element, elementIcon: mapped.icon, selected: value === suit,
             tooltip: format('JokerSuitElement', { suit: name, element: mapped.name })
           };
         }),

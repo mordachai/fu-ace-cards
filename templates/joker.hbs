@@ -4,7 +4,7 @@
     {{#each suits}}
       <label class="ace-joker-option">
         <input type="radio" name="suit" value="{{value}}" aria-label="{{tooltip}}" {{#if selected}}checked{{/if}}>
-        <span class="ace-joker-tile" aria-hidden="true">
+        <span class="ace-joker-tile" style="--ace-joker-accent: var(--border-{{element}}, #86a79a)" aria-hidden="true">
           <i class="{{pfuIconClass icon}}"></i>
           <span class="ace-joker-suit-divider">/</span>
           <i class="fu-icon--s {{elementIcon}}"></i>
