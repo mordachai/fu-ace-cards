@@ -58,10 +58,4 @@ The module follows the revised 2026 rules. **Triple Support** restores HP only, 
 
 When upgrading from v13, run **Setup** to link existing decks to their characters and create missing stacks. Each player controls one character deck at a time. Switching characters stores the previous character’s stacks for later. The current approval controls appear on new resolution messages, and older chat messages remain readable. If a new operation enters **GM review**, check the step listed in chat and reconcile it before closing. Closing clears the pending operation without replaying its changes.
 
-## Development and releases
-
-Run `npm ci` with Node.js 24, then run `npm run lint`, `npm run check`, and `npm test`. In a Foundry world, use separate GM and player accounts to verify hand ownership, shared table updates, and chat resolution.
-
-Pushing a `module.json` version bump to `main` runs the checks and creates a tagged GitHub release with `module.json` and `module.zip`. Foundry package listing updates are separate.
-
 The screenshots show the module interface with example data. Fabula Ultima was created by Emanuele Galletto and is published by Need Games. This module is licensed under the [MIT License](LICENSE).
