@@ -710,7 +710,52 @@
 .fu-ace-hud .ace-hud-busy { position: absolute; inset-inline-start: 100%; }
 
 .fu-ace-dialog .window-content { padding: .75rem; }
-.fu-ace-dialog .ace-dialog-field { display: grid; grid-template-columns: 6rem 1fr; gap: .45rem; align-items: center; padding-bottom: .35rem; }
+.fu-ace-dialog .ace-joker-choices { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.fu-ace-dialog .ace-joker-choices legend {
+  color: var(--ace-ink);
+  font-weight: 700;
+  margin-bottom: .35rem;
+  padding: 0;
+}
+.fu-ace-dialog :is(.ace-joker-suits, .ace-joker-ranks) { display: grid; gap: .4rem; }
+.fu-ace-dialog .ace-joker-suits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fu-ace-dialog .ace-joker-ranks { grid-template-columns: repeat(7, minmax(0, 1fr)) auto; }
+.fu-ace-dialog .ace-joker-option { position: relative; display: grid; cursor: pointer; }
+.fu-ace-dialog .ace-joker-option input {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+}
+.fu-ace-dialog .ace-joker-tile {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-block-size: 2.45rem;
+  padding: .25rem;
+  border: 1px solid #aa9d79;
+  border-radius: .35rem;
+  background: #f3edda;
+  box-shadow: inset 0 0 0 2px #fdf9ea, inset 0 0 0 3px #d4c8aa, 0 2px 3px #0005;
+  color: #24292c;
+  font-weight: 700;
+  text-align: center;
+}
+.fu-ace-dialog .ace-joker-suits .ace-joker-tile { min-block-size: 3.8rem; }
+.fu-ace-dialog .ace-joker-suits i { line-height: 1; }
+.fu-ace-dialog .ace-joker-ranks .ace-joker-tile { font-size: 1.125rem; }
+.fu-ace-dialog .ace-joker-option:hover .ace-joker-tile { background: #fffaf0; }
+.fu-ace-dialog .ace-joker-option input:checked + .ace-joker-tile {
+  border-color: var(--ace-highlight);
+  background: #fff3ae;
+  box-shadow: inset 0 0 0 2px #fff9dc, inset 0 0 0 3px #a3813e, 0 0 .45rem #e7cc7680;
+}
+.fu-ace-dialog .ace-joker-option input:focus-visible + .ace-joker-tile {
+  outline: 2px solid var(--ace-highlight);
+  outline-offset: 2px;
+}
+.fu-ace-dialog .ace-joker-reset { height: auto; margin: 0; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .fu-ace-hud :is(button, .ace-hand-peek) { transition: none; }
   .fu-ace-hud .ace-mp-short { animation: none; }

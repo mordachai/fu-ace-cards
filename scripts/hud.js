@@ -395,19 +395,34 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const card = assignment?.[zone]?.cards.get(id);
     if (!card || card.source?.id !== assignment.deckId) return;
     const { rank, suit } = cardData(card);
-    const rankOptions = Array.from({ length: 7 }, (_, index) => {
-      const value = index + 1;
-      return `<option value="${value}" ${value === rank ? 'selected' : ''}>${value}</option>`;
-    }).join('');
-    const suitOptions = Object.keys(DEFAULT_SUITS).map(value =>
-      `<option value="${value}" ${value === suit ? 'selected' : ''}>${localize(`Suit.${value}`)}</option>`).join('');
     const editor = this.jokerEditor = {};
     try {
+      const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/joker.hbs`, {
+        suits: Object.keys(DEFAULT_SUITS).map(value => ({
+          value, name: localize(`Suit.${value}`).replace(/^[♣♦♥♠]\s*/u, ''),
+          icon: value.slice(0, -1), selected: value === suit
+        })),
+        ranks: Array.from({ length: 7 }, (_, index) => ({ value: index + 1, selected: index + 1 === rank }))
+      });
       const data = await DialogV2.input({ classes: ['fu-ace', 'fu-ace-dialog'], window: { title: localize('AssignJoker') }, rejectClose: false,
-        render: (_event, dialog) => { editor.dialog = dialog; },
-        content: `<label class="ace-dialog-field">${localize('JokerSuit')} <select name="suit"><option value="">${localize('JokerClear')}</option>${suitOptions}</select></label>
-          <label class="ace-dialog-field">${localize('JokerRank')} <select name="rank">${rankOptions}</select></label>` });
-      if (data) await this.run(() => submit('joker', { id, zone, suit: data.suit, rank: Number(data.rank) }, playerId),
+        content,
+        render: (_event, dialog) => {
+          editor.dialog = dialog;
+          const form = dialog.element.querySelector('.dialog-form');
+          const confirm = form.querySelector('button[data-action="ok"]');
+          const updateConfirm = () => {
+            const selected = form.querySelectorAll('input:checked').length;
+            confirm.disabled = !(selected === 2 || (suit && selected === 0));
+          };
+          form.addEventListener('change', updateConfirm);
+          form.querySelector('.ace-joker-reset').addEventListener('click', () => {
+            form.querySelectorAll('input:checked').forEach(input => { input.checked = false; });
+            updateConfirm();
+          });
+          updateConfirm();
+        }
+      });
+      if (data) await this.run(() => submit('joker', { id, zone, suit: data.suit || '', rank: Number(data.rank) || null }, playerId),
         { clearSelection: false });
     } finally {
       this.jokerEditor = undefined;

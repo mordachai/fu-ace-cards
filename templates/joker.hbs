@@ -1,0 +1,29 @@
+<fieldset class="ace-joker-choices">
+  <legend>{{localize "FUACE.JokerSuit"}}</legend>
+  <div class="ace-joker-suits">
+    {{#each suits}}
+      <label class="ace-joker-option">
+        <input type="radio" name="suit" value="{{value}}" {{#if selected}}checked{{/if}}>
+        <span class="ace-joker-tile">
+          <i class="{{pfuIconClass icon}}" aria-hidden="true"></i>
+          <span>{{name}}</span>
+        </span>
+      </label>
+    {{/each}}
+  </div>
+</fieldset>
+<fieldset class="ace-joker-choices">
+  <legend>{{localize "FUACE.JokerRank"}}</legend>
+  <div class="ace-joker-ranks">
+    {{#each ranks}}
+      <label class="ace-joker-option">
+        <input type="radio" name="rank" value="{{value}}" {{#if selected}}checked{{/if}}>
+        <span class="ace-joker-tile">{{value}}</span>
+      </label>
+    {{/each}}
+    <button class="ace-joker-reset" type="button" data-tooltip="{{localize 'FUACE.JokerClear'}}">
+      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+      {{localize "FU.Reset"}}
+    </button>
+  </div>
+</fieldset>
