@@ -177,6 +177,7 @@
     "EffectApply": "Apply two statuses",
     "EffectAttack": "Free weapon attack",
     "JokerSuit": "Suit",
+    "JokerSuitElement": "{suit} / {element}",
     "JokerRank": "Rank",
     "JokerClear": "Clear assignment",
     "TargetAllies": "Target or select any other allies receiving the effect.",

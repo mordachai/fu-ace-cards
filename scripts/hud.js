@@ -398,10 +398,14 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const editor = this.jokerEditor = {};
     try {
       const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/joker.hbs`, {
-        suits: Object.keys(DEFAULT_SUITS).map(value => ({
-          value, name: localize(`Suit.${value}`).replace(/^[♣♦♥♠]\s*/u, ''),
-          icon: value.slice(0, -1), selected: value === suit
-        })),
+        suits: Object.entries(DEFAULT_SUITS).map(([value, element]) => {
+          const name = localize(`Suit.${value}`).replace(/^[♣♦♥♠]\s*/u, '');
+          const mapped = damageElementDisplay(assignment.suits?.[value] ?? element);
+          return {
+            value, icon: value.slice(0, -1), elementIcon: mapped.icon, selected: value === suit,
+            tooltip: format('JokerSuitElement', { suit: name, element: mapped.name })
+          };
+        }),
         ranks: Array.from({ length: 7 }, (_, index) => ({ value: index + 1, selected: index + 1 === rank }))
       });
       const data = await DialogV2.input({ classes: ['fu-ace', 'fu-ace-dialog'], window: { title: localize('AssignJoker') }, rejectClose: false,

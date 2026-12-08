@@ -3,11 +3,13 @@
   <div class="ace-joker-suits">
     {{#each suits}}
       <label class="ace-joker-option">
-        <input type="radio" name="suit" value="{{value}}" {{#if selected}}checked{{/if}}>
-        <span class="ace-joker-tile">
-          <i class="{{pfuIconClass icon}}" aria-hidden="true"></i>
-          <span>{{name}}</span>
+        <input type="radio" name="suit" value="{{value}}" aria-label="{{tooltip}}" {{#if selected}}checked{{/if}}>
+        <span class="ace-joker-tile" aria-hidden="true">
+          <i class="{{pfuIconClass icon}}"></i>
+          <span class="ace-joker-suit-divider">/</span>
+          <i class="fu-icon--s {{elementIcon}}"></i>
         </span>
+        <span class="ace-joker-suit-tooltip" aria-hidden="true">{{tooltip}}</span>
       </label>
     {{/each}}
   </div>
