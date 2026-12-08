@@ -1,4 +1,9 @@
 <div class="fu-ace-set-chat">
+  <div class="pfu-tags">
+    <span class="fu-tag">{{localize "FUACE.ChatMagicCards"}}</span>
+    {{#if multiple}}<span class="fu-tag">{{localize "FU.Multiple"}}</span>{{/if}}
+    <span class="fu-tag fu-ace-chat-cost" title="{{localize 'FU.MindPointCost'}}">{{> "fuAceMP" cost=cost}}</span>
+  </div>
   <details class="chat-desc" open>
     <summary class="collapsible-description align-center">{{localize "FUACE.ChatCards"}}</summary>
     <ul class="fu-ace-chat-cards">
@@ -13,11 +18,13 @@
   </details>
 
   {{#if damage}}
-    <header class="chat-header fu-ace-chat-damage-heading"><h3>{{localize "FU.Damage"}}</h3></header>
+    <header class="chat-header fu-ace-chat-damage-heading">
+      <h3 class="ace-inline-icon"><i class="fu-icon--xs {{pfuIconClass 'damage'}}" aria-hidden="true"></i>{{localize "FU.Damage"}}</h3>
+    </header>
     <div class="detail-desc flexrow flex-group-center desc">
       <label class="total damageType {{element}} fu-ace-chat-damage" {{#if elementDisplay}}data-tooltip="{{elementDisplay.name}}"{{/if}}>
         <span>{{amount}}</span>
-        {{#if elementDisplay.icon}}<i class="fu-icon--s fu-icon--bg {{elementDisplay.icon}}" aria-hidden="true"></i>{{/if}}
+        {{#if elementDisplay.icon}}<i class="fu-icon--s {{elementDisplay.icon}}" aria-hidden="true"></i>{{/if}}
       </label>
     </div>
     {{#if breakdown}}
@@ -33,10 +40,17 @@
 
   <details class="chat-desc fu-ace-chat-effect" open>
     <summary class="collapsible-description align-center">{{localize "FUACE.ChatEffect"}}</summary>
-    {{#if recovery}}<p class="fu-ace-chat-recovery"><strong>{{amount}} {{recovery}}</strong></p>{{/if}}
-    <p>{{description}}</p>
+    {{#if recovery}}
+      <p class="fu-ace-chat-recovery"><strong class="ace-inline-icon">
+        {{#each recovery}}
+          <span class="ace-inline-icon" title="{{name}}">{{../amount}} {{abbr}}<i class="fu-icon--xs {{icon}}" aria-hidden="true"></i></span>
+        {{/each}}
+      </strong></p>
+    {{/if}}
+    <p class="fu-ace-chat-description">{{description}}</p>
+    {{#if showElement}}<p class="fu-ace-chat-element" hidden></p>{{/if}}
     {{#if ignoresAffinity}}<p>{{localize "FUACE.ChatIgnoresAffinity"}}</p>{{/if}}
     {{#if manual}}<p>{{manual}}</p>{{/if}}
-    {{#if targets}}<p class="fu-ace-chat-target-count">{{targets}}</p>{{/if}}
+    {{#if multiple}}<p class="fu-ace-chat-target-count" hidden></p>{{/if}}
   </details>
 </div>

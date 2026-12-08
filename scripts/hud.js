@@ -1,21 +1,37 @@
 import { SetupApp } from './apps.js';
+import { TableCardMotion } from './card-motion.js';
 import { MODULE_ID, assignmentData, cardData, characterOptions, getAssignment, hasStacks, settings } from './config.js';
-import { canDealCards, cardCharacter, cardCharacters, ownsCharacter } from './projectfu.js';
-import { DEFAULT_SUITS, findSets, getEffect, mpLimit, mulliganLimit, SET_NAMES, STATUS_IDS, suggestSets } from './rules.js';
-import { dealOpeningHands, needsOpeningHand, pendingResolutionFor, submit } from './workflow.js';
+import { canDealCards, cardCharacter, cardCharacters, damageElementDisplay, ownsCharacter, projectfuIcon, resourceDisplay } from './projectfu.js';
+import { DEFAULT_SUITS, findSets, getEffect, mulliganLimit, SET_NAMES, suggestSets } from './rules.js';
+import { dealOpeningHands, needsOpeningHand, pendingResolutionFor, resolutionPayment, submit } from './workflow.js';
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const localize = key => game.i18n.localize(`FUACE.${key}`);
 const format = (key, data) => game.i18n.format(`FUACE.${key}`, data);
+const assistedSets = () => game.settings.get(MODULE_ID, 'setsMode') === 'assisted';
 
-function effectSummary(type, cards, skill) {
-  const { kind, amount, elements, resources, remove } = getEffect(type, cards, skill);
+const SET_EXAMPLES = {
+  'magic-pair': [[5, 'hearts'], [5, 'clubs']],
+  'triple-support': [[3, 'hearts'], [3, 'clubs'], [3, 'spades']],
+  'double-trouble': [[2, 'hearts'], [2, 'clubs'], [5, 'diamonds'], [5, 'spades']],
+  'blinding-flush': [[2, 'clubs'], [3, 'diamonds'], [4, 'hearts'], [5, 'spades']],
+  'magic-flush': [[2, 'hearts'], [3, 'hearts'], [4, 'hearts'], [5, 'hearts']],
+  jackpot: [[7, 'hearts'], [7, 'clubs'], [7, 'diamonds'], [7, 'spades']],
+  'full-status': [[4, 'hearts'], [4, 'clubs'], [6, 'hearts'], [6, 'diamonds'], [6, 'spades']],
+  'forbidden-monarch': [[7, 'hearts'], [7, 'clubs'], [7, 'diamonds'], [7, 'spades'], []]
+};
+
+function effectSummary({ kind, amount, elements, resources, remove }) {
   switch (kind) {
-    case 'damage': return format('EffectDamage', { amount, elements: elements.join(' / ') });
-    case 'recover': return format('EffectRecover', { amount, resources: resources.join(' + ').toUpperCase() });
-    case 'status': return localize(remove ? 'EffectRemove' : 'EffectApply');
-    case 'attack': return localize('EffectAttack');
-    default: return '';
+    case 'damage': return {
+      text: format('EffectDamage', { amount }),
+      leadingIcon: projectfuIcon('damage'),
+      types: elements.map(damageElementDisplay)
+    };
+    case 'recover': return { text: format('EffectRecover', { amount }), types: resources.map(resourceDisplay) };
+    case 'status': return { text: localize(remove ? 'EffectRemove' : 'EffectApply') };
+    case 'attack': return { text: localize('EffectAttack'), types: elements.map(damageElementDisplay) };
+    default: return {};
   }
 }
 
@@ -23,6 +39,18 @@ function fan(cards) {
   return cards.map((card, index) => {
     const offset = index - (cards.length - 1) / 2;
     return { ...card, spread: offset * 14, angle: offset * 8, drop: offset ** 2 * 3, lift: offset ** 2 * 4 };
+  });
+}
+
+function openChat(messageId) {
+  ui.sidebar.changeTab('chat', 'primary');
+  ui.sidebar.expand();
+  if (!messageId) return;
+  requestAnimationFrame(() => {
+    const message = [...ui.chat.element.querySelectorAll('.chat-message')].find(
+      entry => entry.dataset.messageId === messageId
+    );
+    message?.scrollIntoView({ block: 'center' });
   });
 }
 
@@ -54,6 +82,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   focusControl;
   hotbarObserver;
   jokerEditor;
+  tableMotion = new TableCardMotion();
 
   dismissMenu = event => {
     if (!this.menu || this.element?.contains(event.target)) return;
@@ -92,6 +121,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   _onClose(options) {
+    this.tableMotion.clear();
     this.hotbarObserver?.disconnect();
     this.hotbarObserver = undefined;
     document.removeEventListener('pointerdown', this.dismissMenu);
@@ -100,6 +130,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     const config = settings();
+    const assisted = assistedSets();
     const playerId = this.playerId;
     const user = game.users.get(playerId);
     const assignment = getAssignment(playerId, config);
@@ -138,44 +169,37 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     const skill = characterOptions(character, assignment ?? {});
     const setOptions = { forbiddenRite: skill.forbiddenRite && skill.magic === 3 };
     const mp = character?.system.resources?.mp?.value ?? 0;
-    const limit = mpLimit(skill.magic);
-    const paymentBlocks = count => {
-      if (!ownedCharacter) {
-        if (character) return [format('CharacterNotOwned', { player: user.name, character: character.name })];
-        if (assignment.actorId) return [localize('LinkedCharacterMissing')];
-        return [format(cardCharacters(user).length > 1 ? 'ChooseDeckCharacter' : 'NoCharacter', { player: user.name })];
-      }
-      const cost = count * 5;
-      const blocks = [];
-      if (cost > limit) {
-        const required = [1, 2, 3].find(level => mpLimit(level) >= cost);
-        blocks.push(format('SetSkillTooLow', { skill: skill.magic, limit, required }));
-      }
-      if (cost > mp) blocks.push(format('SetNotEnoughMP', { mp, cost, short: cost - mp }));
-      return blocks;
-    };
+    const tableSelected = this.zone === 'table' && chosen.length > 0;
+    const readyToResolve = tableSelected && chosen.length >= 2;
     const pendingMessage = configured ? pendingResolutionFor(playerId) : undefined;
     const pending = pendingMessage?.flags[MODULE_ID].operation;
-    const pendingHint = pending && format(
-      pending.state === 'awaiting-effect' ? 'PendingEffect' : 'PendingReview',
-      { set: pending.label, player: user.name }
-    );
-    const jokerUnassigned = chosen.some(card => card.joker && (!card.suit || !card.rank));
-    const choices = findSets(chosen, setOptions).map(type => ({
-      type, label: SET_NAMES[type], detail: effectSummary(type, chosen, skill), primary: true
-    }));
-    const needsJoker = !choices.length && jokerUnassigned;
-    const blockers = chosen.length >= 2 ? paymentBlocks(chosen.length) : [];
-    if (needsJoker && chosen.length >= 2) blockers.unshift(localize('SetJokerFirst'));
-    if (chosen.length >= 2 && !activeGM) blockers.push(localize('NoGM'));
-    else if (chosen.length >= 2 && gm && activeGM.id !== game.user.id) blockers.push(localize('PanelReadOnly'));
-    const selectionHint = chosen.length < 2 ? localize('SelectMoreCards') :
-      !choices.length && !needsJoker ? localize('SelectionNoMatch') : '';
-    if (!choices.length && chosen.length >= 2) {
-      choices.push({ type: 'no-effect', label: localize(needsJoker ? 'SelectedSet' : 'WithoutEffect') });
+    const pendingHint = pending && format({
+      'awaiting-effect': 'PendingEffect', 'awaiting-payment': 'PendingPayment'
+    }[pending.state] ?? 'PendingReview', { set: pending.label });
+    const matches = readyToResolve ? findSets(chosen, setOptions) : [];
+    const needsJoker = readyToResolve && !matches.length && chosen.some(card => card.joker && (!card.suit || !card.rank));
+    const choices = matches.map(type => {
+      const { text, types } = effectSummary(getEffect(type, chosen, skill));
+      const detail = types?.length ? `${text} · ${types.map(entry => entry.name).join(' / ')}` : text;
+      return { type, label: format('ResolveSet', { set: SET_NAMES[type] }), detail, primary: true };
+    });
+    if (readyToResolve && !choices.length && !needsJoker) {
+      choices.push({ type: 'no-effect', label: localize('WithoutEffect') });
     }
+    let characterBlock;
+    if (readyToResolve && !ownedCharacter) {
+      if (character) characterBlock = format('CharacterNotOwned', { player: user.name, character: character.name });
+      else if (assignment.actorId) characterBlock = localize('LinkedCharacterMissing');
+      else characterBlock = format(cardCharacters(user).length > 1 ? 'ChooseDeckCharacter' : 'NoCharacter', { player: user.name });
+    }
+    const { skillBlock, mpBlock } = readyToResolve && ownedCharacter && !pending ?
+      resolutionPayment(chosen.length * 5, skill.magic, mp) : {};
+    const blockers = [needsJoker && localize('SetJokerFirst'), characterBlock, skillBlock, mpBlock].filter(Boolean);
+    const tableHint = pendingHint || blockers.join(' · ') || (tableSelected && !readyToResolve ? localize('SelectMoreCards') : '');
 
-    const suggestions = this.menu === 'sets' ? zonesWithSets(zones, setOptions, paymentBlocks, skill) : [];
+    const setsOpen = configured && this.menu === 'sets';
+    let sets = [];
+    if (setsOpen) sets = assisted ? matchingSets(zones, setOptions, skill) : setGuide();
     const roster = gm ? this.roster(config, playerId, tableCards) : [];
 
     return {
@@ -184,17 +208,17 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
       status: !activeGM ? { label: 'FUACE.GMOffline', detail: 'FUACE.NoGM' } :
         gm && activeGM.id !== game.user.id ? { label: 'FUACE.ReadOnly', detail: 'FUACE.PanelReadOnly' } : undefined,
       roster, readyToDeal: roster.filter(player => player.ready).length, rosterOpen: this.menu === 'roster',
-      setsOpen: configured && this.menu === 'sets', handOpen: configured && this.handOpen, tableOpen: this.isTableOpen,
+      setsOpen, sets, assisted, handOpen: configured && this.handOpen, tableOpen: this.isTableOpen,
       name: user?.name, character: character?.name, hand: fan(hand), table: tableCards,
-      tableSelectionOwner: gm && this.zone === 'table' ? user?.name : undefined,
-      choices, suggestions, canDeal, openingHand: canDeal && needsOpeningHand(assignment),
-      handSelected: this.zone === 'hand' && chosen.length > 0, tableSelected: this.zone === 'table' && chosen.length > 0,
-      onTable: this.zone === 'table', count: chosen.length, cost: chosen.length * 5, mp,
+      choices, canDeal, openingHand: canDeal && needsOpeningHand(assignment),
+      handSelected: this.zone === 'hand' && chosen.length > 0, tableSelected,
+      mp, mpBlock, tableHint, tableWarning: Boolean(pendingHint || blockers.length),
       canDraw: canDeal && hand.length + ownTable.length < 5 &&
         (assignment.deck.availableCards.length || assignment.discard.cards.some(card => card.source?.id === assignment.deckId)),
       canMulligan: this.zone === 'hand' && chosen.length > 0 && chosen.length <= mulliganLimit(skill.mulligan),
-      canResolve: canAct && !pending && !blockers.length, blockers, selectionHint, pendingHint,
-      pendingMessageId: pendingMessage?.id, showLinkSetup: canManage && !ownedCharacter && chosen.length >= 2
+      canMoveSelected: canAct && !pending,
+      canResolve: canAct && readyToResolve && !pending && !blockers.length,
+      pendingMessageId: pendingMessage?.id, showLinkSetup: canManage && !pending && Boolean(characterBlock)
     };
   }
 
@@ -221,6 +245,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
+    this.tableMotion.render(this.element, settings().tableId);
     this.element.onkeydown = event => {
       if (event.key !== 'Escape') return;
       if (this.menu) {
@@ -260,14 +285,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static openResolutionChat(_event, target) {
-    ui.sidebar.changeTab('chat', 'primary');
-    ui.sidebar.expand();
-    requestAnimationFrame(() => {
-      const message = [...ui.chat.element.querySelectorAll('.chat-message')].find(
-        entry => entry.dataset.messageId === target.dataset.messageId
-      );
-      message?.scrollIntoView({ block: 'center' });
-    });
+    openChat(target.dataset.messageId);
   }
 
   static toggleTable() {
@@ -312,6 +330,7 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static suggest(_event, target) {
+    if (!assistedSets() || this.busy) return;
     const { zone, ids } = target.dataset;
     this.zone = zone;
     this.selected = new Set(ids.split(','));
@@ -343,7 +362,18 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
   static command(_event, target) {
     const { command, userId } = target.dataset;
     const id = userId || this.playerId;
-    return this.run(() => submit(command, { ids: [...this.selected] }, id));
+    return this.run(async () => {
+      const ids = [...this.selected];
+      if (command !== 'play') return submit(command, { ids }, id);
+      this.tableMotion.capture(this.element, ids);
+      try {
+        await submit('play', { ids }, id);
+        this.tableOpen = true;
+      } catch (error) {
+        this.tableMotion.forget(ids);
+        throw error;
+      }
+    });
   }
 
   static deal() {
@@ -384,40 +414,62 @@ export class CardsHUD extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  static async resolve(_event, target) {
+  static resolve(_event, target) {
+    if (this.busy || this.zone !== 'table') return;
     const { type } = target.dataset;
     const playerId = this.playerId;
-    const zone = this.zone;
-    const assignment = getAssignment(playerId);
-    const cards = [...this.selected].map(id => assignment?.[zone]?.cards.get(id)).filter(Boolean).map(cardData);
-    if (cards.length < 2) return;
-    const character = cardCharacter(game.users.get(playerId), assignment);
+    const ids = [...this.selected];
+    if (ids.length < 2) return;
+    const character = cardCharacter(game.users.get(playerId), getAssignment(playerId));
     if (!character) return;
-    const skill = characterOptions(character, assignment);
-    const effect = getEffect(type, cards, skill);
-    const statuses = effect.kind === 'status' ? `<div class="ace-dialog-statuses">${STATUS_IDS.map(id =>
-      `<label><input type="checkbox" name="${id}"> ${localize(`Status.${id}`)}</label>`).join('')}</div>` : '';
-    const detail = effectSummary(type, cards, skill);
-    const instruction = effect.targets ? `<p>${localize(effect.targets === 'allies' ? 'TargetAllies' : 'TargetEnemies')}</p>` : '';
-    const data = await DialogV2.input({ classes: ['fu-ace', 'fu-ace-dialog'], window: { title: SET_NAMES[type] ?? localize('WithoutEffect') }, rejectClose: false,
-      ok: { label: localize('SendToChat'), icon: 'fa-solid fa-message' },
-      content: `<p class="ace-dialog-cost"><strong>${format('MPCost', { cost: cards.length * 5 })}</strong>${detail}</p>${instruction}${statuses}` });
-    if (data) await this.run(() => submit('resolve', { type, zone, actorId: character.id, ids: cards.map(card => card.id),
-      statuses: STATUS_IDS.filter(id => data[id]), sceneId: canvas.scene?.id,
-      targets: [...game.user.targets].map(token => token.document.uuid) }, playerId));
+    return this.run(async () => {
+      await submit('resolve', { type, zone: 'table', actorId: character.id, ids }, playerId);
+      openChat();
+    });
   }
 }
 
-function zonesWithSets(zones, options, paymentBlocks, skill) {
-  return Object.entries(zones).map(([zone, available]) => ({
-    zone, title: zone === 'hand' ? 'FUACE.Hand' : 'FUACE.SharedTable',
-    sets: suggestSets(available, options).map(({ type, cardIds }) => {
-      const cards = cardIds.map(id => available.find(card => card.id === id));
-      return {
-        ids: cardIds.join(','), label: SET_NAMES[type], cost: cards.length * 5,
-        cards: cards.map(card => card.display).join(', '), detail: effectSummary(type, cards, skill),
-        paymentBlocks: paymentBlocks(cards.length)
-      };
-    })
-  })).filter(group => group.sets.length);
+function exampleCard([rank, suit]) {
+  const file = suit ? `${suit}-0${rank}` : 'red-joker';
+  return {
+    img: `modules/${MODULE_ID}/assets/elemental/${file}.webp`,
+    display: suit ? format('SetExampleCard', { rank, suit: localize(`Suit.${suit}`) }) : localize('SetExampleJoker')
+  };
+}
+
+function setGuide() {
+  return Object.entries(SET_EXAMPLES).map(([type, example]) => ({
+    label: SET_NAMES[type],
+    cost: example.length * 5,
+    requirement: localize(`SetRequirement.${type}`),
+    effect: localize(`SetRuleEffect.${type}`),
+    cards: example.map(exampleCard)
+  }));
+}
+
+function matchingSets(zones, options, skill) {
+  const groups = new Map();
+  for (const [zone, available] of Object.entries(zones)) {
+    const cardsById = new Map(available.map(card => [card.id, card]));
+    for (const { type, cardIds } of suggestSets(available, options)) {
+      if (!groups.has(type)) {
+        groups.set(type, {
+          label: type === 'magic-pair' ? localize('MagicPairs') : SET_NAMES[type],
+          cost: cardIds.length * 5,
+          requirement: localize(`SetRequirement.${type}`),
+          sources: new Map()
+        });
+      }
+      const { sources } = groups.get(type);
+      if (!sources.has(zone)) {
+        sources.set(zone, { zone, label: localize(zone === 'hand' ? 'Hand' : 'SharedTable'), combos: [] });
+      }
+      const cards = cardIds.map(id => cardsById.get(id));
+      sources.get(zone).combos.push({ ids: cardIds.join(','), cards, summary: effectSummary(getEffect(type, cards, skill)) });
+    }
+  }
+  return Object.keys(SET_EXAMPLES).filter(type => groups.has(type)).map(type => {
+    const group = groups.get(type);
+    return { ...group, sources: [...group.sources.values()] };
+  });
 }

@@ -33,6 +33,12 @@ export function registerSettings(SettingsApp) {
     scope: 'client', config: false, type: Boolean, default: true,
     onChange: () => Hooks.callAll(`${MODULE_ID}.hudVisibilityChanged`)
   });
+  game.settings.register(MODULE_ID, 'setsMode', {
+    name: 'FUACE.SetsMode', hint: 'FUACE.SetsModeHint',
+    scope: 'world', config: true, type: String, default: 'rules',
+    choices: { rules: 'FUACE.SetsModeRules', assisted: 'FUACE.SetsModeAssisted' },
+    onChange: () => Hooks.callAll(`${MODULE_ID}.setsModeChanged`)
+  });
   game.settings.register(MODULE_ID, 'deckMappings', { scope: 'world', config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, 'configuration', {
     scope: 'world', config: false, type: Object, default: { version: 2, tableId: '', players: {}, characters: {} },

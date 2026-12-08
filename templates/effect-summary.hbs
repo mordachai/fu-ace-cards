@@ -1,0 +1,11 @@
+<span class="ace-inline-icon">
+  {{#if leadingIcon}}<i class="fu-icon--xs {{leadingIcon}}" aria-hidden="true"></i>{{/if}}
+  <span>{{text}}</span>
+  {{#each types}}
+    {{#if icon}}
+      <span class="ace-inline-icon" role="img" aria-label="{{name}}" title="{{name}}"><i class="fu-icon--xs {{icon}}" aria-hidden="true"></i></span>
+    {{else}}
+      <span>{{name}}</span>
+    {{/if}}
+  {{/each}}
+</span>

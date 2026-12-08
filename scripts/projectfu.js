@@ -49,15 +49,22 @@ export function damageElementDisplay(element) {
   };
 }
 
+export function projectfuIcon(key) {
+  return CONFIG.FU?.allIcon?.[key];
+}
+
+export function resourceDisplay(resource) {
+  const [name, abbr] = resource === 'mp' ? ['MindPoints', 'MindAbbr'] : ['HealthPoints', 'HealthAbbr'];
+  return { name: game.i18n.localize(`FU.${name}`), abbr: game.i18n.localize(`FU.${abbr}`), icon: projectfuIcon(resource) };
+}
+
 function resolutionCardData(operation) {
-  const { cards, cost, type, effect, element, statuses, targets } = operation;
+  const { cards, cost, type, effect, element } = operation;
   const localize = key => game.i18n.localize(key);
   const format = (key, data) => game.i18n.format(`FUACE.${key}`, data);
   const elementDisplay = element ? damageElementDisplay(element) : undefined;
   const { amount } = effect;
-  const tags = [{ tag: 'FUACE.ChatMagicCards' }];
-  if (effect.targets) tags.push({ tag: 'FU.Multiple' });
-  tags.push({ tag: 'FUACE.ChatMP', value: cost, flip: true });
+  const recovery = effect.kind === 'recover' ? effect.resources.map(resourceDisplay) : undefined;
 
   let description;
   switch (effect.kind) {
@@ -67,12 +74,10 @@ function resolutionCardData(operation) {
       });
       break;
     case 'recover':
-      description = format('ChatRecoverAllies', { amount, resources: effect.resources.join(' / ').toUpperCase() });
+      description = format('ChatRecoverAllies', { amount, resources: recovery.map(resource => resource.abbr).join(' / ') });
       break;
     case 'status':
-      description = format(effect.remove ? 'ChatRemoveStatuses' : 'ChatApplyStatuses', {
-        statuses: statuses.map(status => localize(`FUACE.Status.${status}`)).join(', ')
-      });
+      description = localize(effect.remove ? 'FUACE.EffectRemove' : 'FUACE.EffectApply');
       break;
     case 'attack':
       description = effect.manual;
@@ -81,14 +86,15 @@ function resolutionCardData(operation) {
       description = localize('FUACE.ChatNoSetEffect');
   }
   return {
-    tags, description, amount, element, elementDisplay, manual: effect.kind === 'attack' ? undefined : effect.manual,
+    cost, multiple: Boolean(effect.targets), description, amount, element, elementDisplay,
+    manual: effect.kind === 'attack' ? undefined : effect.manual,
     requirement: type !== 'no-effect' ? localize(`FUACE.SetRequirement.${type}`) : undefined,
-    targets: effect.targets ? format('ChatSelectedTargets', { count: targets.length }) : undefined,
     damage: effect.kind === 'damage',
     ignoresAffinity: effect.ignoreResistance,
     breakdown: effect.breakdown,
     rankLabel: type === 'double-trouble' ? 'FUACE.ChatHighestRank' : 'FUACE.ChatRankTotal',
-    recovery: effect.kind === 'recover' ? effect.resources.join(' / ').toUpperCase() : undefined,
+    recovery,
+    showElement: Boolean(effect.elements?.length),
     cards: cards.map(card => ({
       ...card,
       assignment: card.joker && card.suit && card.rank
@@ -113,7 +119,7 @@ export async function createResolutionChat(actor, moduleId, operation) {
   const Builder = await chatBuilder;
   if (!Builder) {
     const message = await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }), flavor: `${operation.label} · ${operation.cost} MP`, content, flags
+      speaker: ChatMessage.getSpeaker({ actor }), flavor: operation.label, content, flags
     });
     if (!message) throw new Error('The resolution chat message could not be created.');
     return message;
@@ -121,7 +127,6 @@ export async function createResolutionChat(actor, moduleId, operation) {
 
   const item = actor.items.find(item => matchesItem(item, 'skill', 'magic cards'));
   const builder = new Builder(actor, item).withFlags(flags);
-  builder.renderData.tags.push(...view.tags);
   const flavor = item ? {
     order: NaN,
     partial: 'systems/projectfu/templates/chat/chat-check-flavor-item-v2.hbs',
